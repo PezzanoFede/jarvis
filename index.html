@@ -380,7 +380,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.4.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.5.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -664,11 +664,11 @@ async function startConv(){
 }
 
 /* ---------- SEMPRE IN ASCOLTO: si attiva quando sente «Jarvis» ---------- */
-let wakeOn = false, wrec = null, wActive = false, wPhase = 'idle', wTimer = null, wFails = 0;
+let wakeOn = false, wrec = null, wActive = false, wPhase = 'idle', wTimer = null, wFails = 0, needTap = false;
 const WAKEWORD = /(?:^|[\s,.!?])(?:(?:ehi|hey|ok|ciao)\s+)?(?:jarvis|giarvis|jervis|gervis|charvis|djarvis|jarvys|giarvi|jarvi|jarvos)(?=[\s,.!?]|$)/i;
-function idleTxt(){ return wakeOn ? 'Di’ «Jarvis»…' : 'In attesa'; }
+function idleTxt(){ return !wakeOn ? 'In attesa' : needTap ? 'Tocca lo schermo per l’ascolto' : 'Di’ «Jarvis»…'; }
 function setWake(on){
-  wakeOn = on; cfg.wakeWord = on; store.set('cfg', cfg); wFails = 0;
+  wakeOn = on; cfg.wakeWord = on; store.set('cfg', cfg); wFails = 0; needTap = false;
   document.body.classList.toggle('hot', on);
   $('hotBtn').setAttribute('aria-pressed', on); $('hotTxt').textContent = '«JARVIS»: ' + (on ? 'ON' : 'OFF');
   if (on) wakeListen(); else stopWake();
@@ -681,7 +681,7 @@ function stopWake(){
   wActive = false; wPhase = 'idle';
 }
 function wakeListen(){
-  if (!wakeOn || !SR || wActive || busy || listening || conv) return;
+  if (!wakeOn || needTap || !SR || wActive || busy || listening || conv) return;
   if ('speechSynthesis' in window && speechSynthesis.speaking) return;
   const r = new SR(); wrec = r; wActive = true; wPhase = 'idle';
   r.lang = 'it-IT'; r.continuous = true; r.interimResults = true;
@@ -718,7 +718,8 @@ function wakeListen(){
   };
   r.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
-      if (++wFails >= 2){ setWake(false); add('L’iPad ha fermato l’ascolto continuo. Tocca «JARVIS» nel globo per riattivarlo.', 'sys'); }
+      // l'iPad vuole un tocco prima di accendere il microfono: l'ascolto resta attivo e riparte al primo tocco
+      if (++wFails >= 2){ needTap = true; stopWake(); if (!busy && !listening) setStatus(idleTxt()); renderOv(); }
     }
   };
   r.onend = () => { wrec = null; wActive = false; if (wPhase === 'cmd') finish(); };
@@ -1449,6 +1450,7 @@ $('saveBtn').addEventListener('click', () => {
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
   event('Impostazioni salvate', 'Configurazione aggiornata', 'OK', 'ok', 'gear');
   if (cityChanged) refreshWeather();
+  if (SR && cfg.key && cfg.wakeWord !== false && !wakeOn){ unlock(); setWake(true); }
 });
 $('clearBtn').addEventListener('click', () => { history = []; store.set('history', history); showHistory(); $('dlg').close(); renderOv(); renderMon(); renderMem(); });
 addEventListener('online', renderOv); addEventListener('offline', renderOv);
@@ -1470,12 +1472,14 @@ if (device){ svc.short.st = 'ok'; svc.short.note = 'Dati di ' + hm(device.t); re
 renderBattery(); setInterval(renderBattery, 60000);
 if (woke) $('wake').hidden = false;   // l'iPad richiede un tocco prima di poter parlare
 else if (!cfg.key) setTimeout(openSettings, 500);
-if (cfg.wakeWord && SR){
-  $('coreTxt').textContent = 'TOCCA LO SCHERMO PER L’ASCOLTO';
+// Jarvis è sempre in ascolto: parte da solo all'apertura (si può spegnere col pulsante «JARVIS» nel globo)
+if (SR && cfg.key && cfg.wakeWord !== false){
+  setWake(true);
+  // al primo tocco: sblocca la voce dell'iPad e, se serve, riaccende il microfono
   const arm = e => {
-    if (e.target.closest('#hotBtn')) return;   // il pulsante gestisce da sé
-    removeEventListener('click', arm, true); removeEventListener('touchend', arm, true);
-    unlock(); if (!wakeOn) setWake(true);
+    unlock();
+    if (e.target.closest('#hotBtn, #convBtn, #convBtn2, #mic, #wakeBtn')) return;
+    if (wakeOn && needTap){ needTap = false; wFails = 0; stopWake(); wakeListen(); setStatus(idleTxt()); renderOv(); }
   };
   addEventListener('click', arm, true); addEventListener('touchend', arm, true);
 }
