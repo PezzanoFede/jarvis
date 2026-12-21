@@ -395,7 +395,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.8.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.9.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -472,6 +472,9 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
   <input id="rate" type="range" min="0.8" max="1.3" step="0.05">
   <label>Cose che Jarvis ricorda di te</label>
   <div class="facts" id="facts"></div>
+  <label for="battCode">Codice batteria iPad (per il comando rapido «Jarvis batteria»)</label>
+  <div class="voicebox"><input id="battCode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn" id="copyBatt">Copia indirizzo</button></div>
+  <small id="battUrl" style="word-break:break-all;color:var(--dim)"></small>
   <label for="model">Modello</label>
   <input id="model" placeholder="gemini-flash-latest">
   <div class="row">
@@ -762,15 +765,39 @@ function pct(v){
   if (n <= 1 && !/%/.test(String(v)) && !/^\d{2,}/.test(String(v))) n *= 100;
   return Math.round(n);
 }
+function parseDati(txt){
+  const dati = {};
+  String(txt).split(/\r?\n|;/).forEach(l => { const i = l.indexOf(':'); if (i > 0) dati[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
+  return dati;
+}
+// Batteria dell'iPad sempre aggiornata: il comando rapido «Jarvis batteria» manda il livello a ntfy.sh
+// (servizio gratuito, senza account) su un canale con un codice segreto; Jarvis lo legge ogni minuto.
+if (!cfg.battCode){ cfg.battCode = 'jarvis-' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); store.set('cfg', cfg); }
+const battPublishUrl = () => 'https://ntfy.sh/' + cfg.battCode + '/publish?message=Batteria:';
+let polling = false;
+async function pollBattery(){
+  if (polling || !cfg.battCode || !navigator.onLine || live) return;
+  polling = true;
+  try{
+    const r = await fetch('https://ntfy.sh/' + encodeURIComponent(cfg.battCode) + '/json?poll=1&since=12h', {cache: 'no-store'});
+    if (!r.ok) return;
+    const msgs = (await r.text()).split('\n').map(l => { try{ return JSON.parse(l); }catch(e){ return null; } })
+      .filter(m => m && m.event === 'message' && m.message);
+    const m = msgs.pop(); if (!m) return;
+    const t = m.time * 1000, dati = parseDati(m.message);
+    if (pct(dati.batteria) == null || (device && device.t >= t)) return;
+    device = { dati: Object.assign({}, device?.dati, dati), t }; store.set('device', device);
+    svc.short.st = 'ok'; svc.short.note = 'Batteria di ' + hm(t); renderSvc(); renderBattery(); renderMon();
+  }catch(e){}
+  finally{ polling = false; }
+}
 function readShortcut(){
   let wake = false;
   try{
     const u = new URL(location.href), d = u.searchParams.get('d');
     wake = u.searchParams.has('sveglia');
     if (d){
-      const dati = {};
-      d.split(/\r?\n|;/).forEach(l => { const i = l.indexOf(':'); if (i > 0) dati[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
-      device = { dati, t: Date.now() }; store.set('device', device);
+      device = { dati: parseDati(d), t: Date.now() }; store.set('device', device);
     }
     if (d || wake) window.history.replaceState(null, '', location.pathname);
   }catch(e){}
@@ -1409,6 +1436,7 @@ function renderFacts(){
 }
 function openSettings(){
   $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model;
+  $('battCode').value = cfg.battCode; $('battUrl').textContent = battPublishUrl() + '[Livello batteria]';
   voiceOptions(); renderFacts();
   document.body.classList.remove('menu'); $('dlg').showModal();
 }
@@ -1499,19 +1527,28 @@ $('saveBtn').addEventListener('click', () => {
   const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
   cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
+  cfg.battCode = $('battCode').value.trim().replace(/[^\w-]/g, '') || cfg.battCode;
   cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value) || 1.05; pickVoice();
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
   event('Impostazioni salvate', 'Configurazione aggiornata', 'OK', 'ok', 'gear');
   if (cityChanged) refreshWeather();
+  pollBattery();
   if (SR && cfg.key && cfg.wakeWord !== false && !wakeOn){ unlock(); setWake(true); }
+});
+$('battCode').addEventListener('input', () => { $('battUrl').textContent = 'https://ntfy.sh/' + $('battCode').value.trim() + '/publish?message=Batteria:[Livello batteria]'; });
+$('copyBatt').addEventListener('click', async () => {
+  const u = 'https://ntfy.sh/' + ($('battCode').value.trim() || cfg.battCode) + '/publish?message=Batteria:';
+  try{ await navigator.clipboard.writeText(u); $('copyBatt').textContent = 'Copiato ✓'; }catch(e){ $('copyBatt').textContent = 'Seleziona e copia'; }
+  setTimeout(() => $('copyBatt').textContent = 'Copia indirizzo', 2000);
 });
 $('clearBtn').addEventListener('click', () => { history = []; store.set('history', history); showHistory(); $('dlg').close(); renderOv(); renderMon(); renderMem(); });
 addEventListener('online', renderOv); addEventListener('offline', renderOv);
-document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.8.0';
+const VERSION = '6.9.0';
 const CHANGELOG = [
+  ['6.9.0', 'Batteria iPad sempre aggiornata', ['Nuovo comando rapido «Jarvis batteria» che manda il livello in silenzio, senza aprire Jarvis', 'Jarvis controlla la batteria dell’iPad ogni minuto', 'Codice batteria nelle impostazioni']],
   ['6.8.0', 'Batteria automatica', ['La batteria si legge da sola sul dispositivo che apre Jarvis, dove il browser lo permette (Chrome ed Edge su computer, Android)', 'Fulmine ⚡ quando è in carica e nome del dispositivo sotto la percentuale', 'Su iPad, iPhone e Safari il dato arriva ancora dal comando rapido']],
   ['6.7.0', 'Aggiornamenti', ['Tasto ⤓ in alto per aggiornare Jarvis all’ultima versione', 'Cronologia degli aggiornamenti', 'Avviso automatico quando c’è una versione nuova']],
   ['6.6.0', 'Nuova grafica', ['Sfondo nero e scritte blu']],
@@ -1572,6 +1609,7 @@ requestAnimationFrame(frame);
 const woke = readShortcut();
 if (device){ svc.short.st = 'ok'; svc.short.note = 'Dati di ' + hm(device.t); renderSvc(); renderMon(); }
 renderBattery(); setInterval(renderBattery, 60000);
+pollBattery(); setInterval(() => { if (!document.hidden) pollBattery(); }, 60000);
 if (woke) $('wake').hidden = false;   // l'iPad richiede un tocco prima di poter parlare
 else if (!cfg.key) setTimeout(openSettings, 500);
 // Jarvis è sempre in ascolto: parte da solo all'apertura (si può spegnere col pulsante «JARVIS» nel globo)
