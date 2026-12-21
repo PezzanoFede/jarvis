@@ -361,6 +361,18 @@ h2 small,.coreText small,.coreState,.hudl{font-family:var(--mono)!important;lett
 body.low .oi.batt-o b{filter:saturate(.8) hue-rotate(-160deg)}
 body.low .oi.batt-o b{animation:blink 1.2s ease-in-out infinite}
 @media (max-width:700px){.oi{width:120px;margin-left:-60px}.oi b{font-size:15px}.oi.big b{font-size:20px}}
+
+/* ---------- v6.14: niente barra laterale, nucleo più grande ---------- */
+.side,#menuBtn{display:none!important}
+.app{grid-template-columns:minmax(0,1fr)!important}
+main{grid-column:1;padding:10px 10px 0!important}
+.bottom{grid-column:1/-1}
+.topnav{display:flex;gap:6px;margin-right:auto}
+.topnav .ib{background:transparent;border:1px solid transparent;color:var(--dim)}
+.topnav .ib.on{color:var(--cyan2);border-color:var(--line);box-shadow:0 0 14px #38d6ff33}
+.top .coreBtns{position:static;display:flex;gap:8px;margin:0 auto;max-width:none}
+@media (max-width:900px){.top .coreBtns .convBtn{padding:0 10px;font-size:9px}}
+@media (max-width:700px){.top{flex-wrap:wrap}.top .coreBtns{order:3;width:100%;justify-content:center}}
 </style>
 </head>
 <body>
@@ -433,6 +445,7 @@ body.low .oi.batt-o b{animation:blink 1.2s ease-in-out infinite}
         <span><b id="bPct">—</b><small id="bAge">Batteria</small></span>
       </button>
       <div class="clock"><small id="date"></small><b id="clock">--:--:--</b></div>
+      <nav class="topnav" aria-label="Sezioni"><button class="ib on" data-view="home" aria-label="Nucleo"><svg class="i"><use href="#i-home"/></svg></button><button class="ib" data-view="chat" aria-label="Conversazione"><svg class="i"><use href="#i-chat"/></svg></button><button class="ib" data-view="tasks" aria-label="Promemoria"><svg class="i"><use href="#i-task"/></svg></button></nav>
       <div class="tools">
         <label class="search panel" style="margin:0"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Cerca nella chat…" aria-label="Cerca nella conversazione"></label>
         <button class="ib panel" id="voiceBtn" aria-label="Voce on/off"><svg class="i"><use href="#i-vol"/></svg></button>
@@ -454,7 +467,7 @@ body.low .oi.batt-o b{animation:blink 1.2s ease-in-out infinite}
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.13.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.14.0 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div class="sub" id="sub"></div>
           </div>
@@ -1471,8 +1484,8 @@ function frame(t){
   const speed = { idle:.00022, listen:.0005, think:.0024, speak:.0007 }[coreMode] || .00022;
   rot += dt * speed;
   const w = SW, h = SH; if (!w){ requestAnimationFrame(frame); return; }
-  const top = 64, bot = 56, cx = w/2, cy = (top + h - bot) / 2, half = (h - top - bot) / 2;
-  let R = Math.max(60, Math.min(w*0.21, (half - 40) / 1.75));
+  const top = 8, bot = 52, cx = w/2, cy = (top + h - bot) / 2, half = (h - top - bot) / 2;
+  let R = Math.max(70, Math.min(w*0.23, (half - 24) / 1.36));
   if (coreMode === 'listen') R *= 1 + 0.04*Math.sin(t/120);
   if (coreMode === 'speak') R *= 1 + 0.035*Math.sin(t/70)*Math.sin(t/190);
   const pal = document.body.classList.contains('low') ? PAL.blu : (PAL[cfg.coreColor] || PAL.blu);
@@ -1522,7 +1535,7 @@ function frame(t){
   });
   sg.globalCompositeOperation = 'source-over';
   // anello HUD esterno
-  const ring = coreMode === 'listen' ? 'rgba(255,179,71,' : `rgba(${pal.c},`, RR = R*1.38;
+  const ring = coreMode === 'listen' ? 'rgba(255,179,71,' : `rgba(${pal.c},`, RR = R*1.26;
   sg.strokeStyle = ring + '.55)'; sg.lineWidth = 1; sg.beginPath(); sg.arc(cx, cy, RR, 0, 7); sg.stroke();
   for (let d = 0; d < 360; d += 5){
     const a = d*Math.PI/180 + rot*.5, L = d % 30 === 0 ? 9 : 4;
@@ -1530,11 +1543,11 @@ function frame(t){
     sg.beginPath(); sg.moveTo(cx + Math.cos(a)*RR, cy + Math.sin(a)*RR); sg.lineTo(cx + Math.cos(a)*(RR + L), cy + Math.sin(a)*(RR + L)); sg.stroke();
   }
   sg.strokeStyle = ring + '.95)'; sg.lineWidth = 3;
-  const ha = -rot*3; sg.beginPath(); sg.arc(cx, cy, RR + 14, ha, ha + .9); sg.stroke();
-  sg.beginPath(); sg.arc(cx, cy, RR + 14, ha + Math.PI, ha + Math.PI + .5); sg.stroke();
+  const ha = -rot*3; sg.beginPath(); sg.arc(cx, cy, RR + 10, ha, ha + .9); sg.stroke();
+  sg.beginPath(); sg.arc(cx, cy, RR + 10, ha + Math.PI, ha + Math.PI + .5); sg.stroke();
   // informazioni in orbita
   if (orbitEls.length){
-    const n = orbitEls.length, rx = Math.max(R*1.6, Math.min(w/2 - 88, R*2.6)), ry = Math.max(R*1.3, Math.min(half - 36, R*2.5));
+    const n = orbitEls.length, rx = Math.max(R*1.6, Math.min(w/2 - 82, R*3)), ry = Math.max(R*1.2, Math.min(half - 26, R*2.6));
     const base = reduce ? 0 : t * 0.000045;
     orbitEls.forEach((el, i) => {
       const a = base + i * Math.PI * 2 / n, depth = (Math.sin(a) + 1) / 2;
@@ -1573,6 +1586,7 @@ function renderOrbit(){
   setO('sys', 'v' + VERSION, (navigator.onLine ? 'Online' : 'Offline') + ' · ' + $('hudUp').textContent);
 }
 buildOrbit();
+(() => { const cb = document.querySelector('.coreBtns'), tn = document.querySelector('.topnav'); if (cb && tn) tn.after(cb); })();
 
 /* ---------- OROLOGIO, METEO, NOTIZIE ---------- */
 function tick(){
@@ -1717,8 +1731,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.13.0';
+const VERSION = '6.14.0';
 const CHANGELOG = [
+  ['6.14.0', 'Nucleo più grande', ['Tolta la barra laterale: Nucleo, Conversazione e Promemoria sono in alto a sinistra', 'Nucleo più grande', 'Pulsanti «Jarvis» e Conversazione nella barra in alto']],
   ['6.13.0', 'Nucleo al centro', ['Nuovo nucleo olografico a frammenti, ispirato al film', 'Ora, batteria, meteo, agenda e stato girano attorno al nucleo, senza riquadri', 'Tolti Stato voce, Panoramica, Monitor, Memoria e Servizi collegati', 'Colore del nucleo a scelta: blu o oro (Impostazioni)']],
   ['6.12.0', 'Interfaccia più pulita', ['Tolti i pannelli Flusso live, Moduli e Comandi rapidi', 'Agenda di oggi accanto al nucleo']],
   ['6.11.0', 'Stile tecnologico', ['Sfondo completamente nero, anche con la batteria bassa', 'Angoli HUD luminosi sui pannelli e indicatori a rombo', 'Linea di scansione sul nucleo e dati di sistema veri (versione, rete, tempo di attività)', 'Caratteri tecnici per i dati']],
@@ -1815,6 +1830,7 @@ if (SR && cfg.key && cfg.wakeWord !== false){
   const arm = e => {
     unlock();
     if (e.target.closest('#hotBtn, #convBtn, #convBtn2, #mic, #wakeBtn')) return;
+    if (e.target.closest('#sphere') && wakeOn && needTap){ needTap = false; wFails = 0; return; }   // il tocco sul nucleo apre già il microfono
     if (wakeOn && needTap){ needTap = false; wFails = 0; stopWake(); wakeListen(); setStatus(idleTxt()); renderOv(); }
   };
   addEventListener('click', arm, true); addEventListener('touchend', arm, true);
