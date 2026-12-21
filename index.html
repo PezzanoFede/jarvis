@@ -34,6 +34,13 @@ form{display:flex;gap:8px;padding:12px 18px 16px;max-width:860px;width:100%;marg
 #txt{flex:1;font:inherit;font-size:17px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:48px}
 #send,#mic{border:none;border-radius:14px;min-width:52px;background:var(--cyan);color:#002233;font-weight:700}
 #mic.on{background:var(--warn)}
+#clip{border:1px solid var(--line);border-radius:14px;min-width:48px;background:var(--panel)}
+#att{max-width:860px;width:100%;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px}
+#att img,.msg img{max-height:90px;max-width:140px;border-radius:8px;display:block}
+.msg img{margin-bottom:6px;max-height:160px;max-width:100%}
+#att button{background:none;border:1px solid var(--line);border-radius:10px;min-width:44px;height:44px}
+.draft{align-self:stretch;max-width:100%;background:#0d1c2a;border:1px solid var(--cyan)}
+.draft b{color:var(--cyan)}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(520px,92vw);padding:20px}
 dialog::backdrop{background:#000a}
 label{display:block;margin:14px 0 4px;color:var(--dim);font-size:14px}
@@ -57,7 +64,10 @@ a{color:var(--cyan)}
 <button id="core" aria-label="Parla con Jarvis">PARLA</button>
 <div id="status">In attesa</div>
 <div id="log"></div>
+<div id="att" hidden></div>
 <form id="f">
+  <button type="button" id="clip" aria-label="Allega foto o documento">📎</button>
+  <input type="file" id="file" accept="image/*,application/pdf" hidden>
   <input id="txt" placeholder="Scrivi a Jarvis…" autocomplete="off">
   <button type="button" id="mic" aria-label="Microfono">🎤</button>
   <button id="send" aria-label="Invia">➤</button>
@@ -114,13 +124,20 @@ function pickVoice(){
   itVoice = vs.find(v => /luca|alice|federica|enhanced|premium/i.test(v.name)) || vs[0] || null;
 }
 if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text){
-  if (!cfg.voice || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
+function speak(text, lang, queue){
+  if (!('speechSynthesis' in window)) return;
+  if (!cfg.voice && !lang) return;
+  if (!queue) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g,''));
-  u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1.05;
+  if (lang && !/^it/i.test(lang)){
+    u.lang = lang;
+    const base = lang.slice(0,2).toLowerCase(), vs = speechSynthesis.getVoices();
+    const v = vs.find(v => v.lang.toLowerCase() === lang.toLowerCase()) || vs.find(v => v.lang.toLowerCase().startsWith(base));
+    if (v) u.voice = v; u.rate = 0.95;
+  } else { u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1.05; }
   speechSynthesis.speak(u);
 }
+let toPronounce = [];   // frasi in lingua straniera da leggere dopo la risposta
 // iPad: l'audio va "sbloccato" con un tocco
 let unlocked = false;
 function unlock(){ if (unlocked || !('speechSynthesis' in window)) return; unlocked = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
@@ -163,6 +180,10 @@ const tools = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{} } },
   { name:'promemoria_rimuovi', description:'Cancella un promemoria tramite il suo numero id (prima usa promemoria_elenco)',
     parameters:{ type:'OBJECT', properties:{ id:{type:'NUMBER'} }, required:['id'] } },
+  { name:'pronuncia', description:'Legge ad alta voce una frase in una lingua straniera con la voce giusta (dopo la tua risposta)',
+    parameters:{ type:'OBJECT', properties:{ testo:{type:'STRING'}, lingua:{type:'STRING', description:'Codice lingua, es. en-US, en-GB, de-DE, fr-FR, es-ES, pt-PT, ja-JP'} }, required:['testo','lingua'] } },
+  { name:'bozza', description:'Mostra una bozza di email o messaggio pronta da copiare, inviare o condividere',
+    parameters:{ type:'OBJECT', properties:{ tipo:{type:'STRING', description:'email oppure messaggio'}, destinatario:{type:'STRING', description:'Indirizzo email se noto, altrimenti vuoto'}, oggetto:{type:'STRING'}, testo:{type:'STRING'} }, required:['tipo','testo'] } },
   { name:'timer', description:'Imposta un timer/promemoria che suona dopo N minuti (funziona finché l’app è aperta)',
     parameters:{ type:'OBJECT', properties:{ minuti:{type:'NUMBER'}, messaggio:{type:'STRING'} }, required:['minuti'] } }
 ]}];
@@ -200,6 +221,8 @@ async function runTool(name, a){
       const n = reminders.length; reminders = reminders.filter(r => r.id !== Number(a.id)); saveRem();
       return { ok: reminders.length < n };
     }
+    if (name === 'pronuncia'){ toPronounce.push({ testo:a.testo, lingua:a.lingua }); return { ok:true }; }
+    if (name === 'bozza'){ draftCard(a); return { ok:true, mostrata_a_schermo:true }; }
     if (name === 'timer'){
       const min = Number(a.minuti) || 1, msg = a.messaggio || 'Il timer è scaduto';
       setTimeout(() => { beep(); add('⏰ ' + msg, 'sys'); speak(cfg.name + ', ' + msg); }, min * 60000);
@@ -208,6 +231,63 @@ async function runTool(name, a){
   }catch(e){ return {errore: String(e.message || e)}; }
   return {errore:'strumento sconosciuto'};
 }
+/* ---------- BOZZE DI EMAIL E MESSAGGI ---------- */
+function draftCard(a){
+  const d = document.createElement('div'); d.className = 'msg draft';
+  const head = document.createElement('b');
+  head.textContent = (a.tipo === 'email' ? '✉️ Email' : '💬 Messaggio') + (a.oggetto ? ' · ' + a.oggetto : '');
+  const body = document.createElement('div'); body.textContent = a.testo; body.style.margin = '8px 0';
+  const bar = document.createElement('div'); bar.className = 'sys'; bar.style.textAlign = 'left';
+  const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn); bar.appendChild(b); return b; };
+  const link = (label, href) => { const l = document.createElement('a'); l.textContent = label; l.href = href; l.target = '_blank'; bar.appendChild(l); };
+  btn('Copia', async e => { try{ await navigator.clipboard.writeText(a.testo); e.target.textContent = 'Copiato ✓'; }catch(err){ e.target.textContent = 'Seleziona e copia a mano'; } });
+  if (a.tipo === 'email') link('Apri in Mail', 'mailto:' + encodeURIComponent(a.destinatario || '') + '?subject=' + encodeURIComponent(a.oggetto || '') + '&body=' + encodeURIComponent(a.testo));
+  else link('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(a.testo));
+  if (navigator.share) btn('Condividi…', () => navigator.share({ title: a.oggetto || '', text: a.testo }).catch(() => {}));
+  d.append(head, body, bar); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- FOTO E DOCUMENTI ---------- */
+let attachment = null;   // { mime, data(base64), name, thumb }
+function readAs(file, how){ return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r[how](file); }); }
+async function shrinkImage(file){
+  // riduce la foto (max 1600 px) per inviarla più velocemente
+  const url = await readAs(file, 'readAsDataURL');
+  const img = new Image(); await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+async function pickFile(file){
+  if (!file) return;
+  try{
+    if (file.type === 'application/pdf'){
+      if (file.size > 15e6){ add('Il PDF è troppo grande (massimo 15 MB).', 'sys'); return; }
+      const url = await readAs(file, 'readAsDataURL');
+      attachment = { mime:'application/pdf', data:url.split(',')[1], name:file.name, thumb:null };
+    } else {
+      const url = await shrinkImage(file);
+      attachment = { mime:'image/jpeg', data:url.split(',')[1], name:file.name || 'foto', thumb:url };
+    }
+    showAttachment();
+  }catch(e){ add('Non riesco ad aprire questo file.', 'sys'); }
+}
+function showAttachment(){
+  const box = $('att'); box.innerHTML = '';
+  if (!attachment){ box.hidden = true; return; }
+  box.hidden = false;
+  if (attachment.thumb){ const i = new Image(); i.src = attachment.thumb; i.alt = ''; box.appendChild(i); }
+  const t = document.createElement('span'); t.textContent = (attachment.thumb ? '📷 ' : '📄 ') + attachment.name + ' — scrivi o chiedi cosa vuoi sapere'; box.appendChild(t);
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label','Rimuovi allegato');
+  x.addEventListener('click', () => { attachment = null; showAttachment(); }); box.appendChild(x);
+}
+// le foto restano in memoria solo per gli ultimi scambi e non vengono salvate
+function stripFiles(list, keep, drop){
+  return list.map((m, i) => i >= list.length - keep ? m :
+    { role:m.role, parts:(m.parts||[]).flatMap(p => p.inlineData ? (drop ? [] : [{ text:'[allegato non più disponibile] ' }]) : [p]) });
+}
+
 /* ---------- NOTIZIE ---------- */
 async function news(topic){
   const oggi = new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
@@ -287,7 +367,10 @@ function systemPrompt(){
    + (cfg.city ? `L'utente vive a ${cfg.city}. ` : '')
    + `Usa gli strumenti disponibili per meteo, notizie, Wikipedia, promemoria e timer invece di inventare. `
    + `Per i promemoria calcola tu data e ora esatte partendo da adesso (es. "domani alle 9"). `
-   + `Se l'utente dice "buongiorno" o chiede il briefing, usa meteo, promemoria_elenco e notizie insieme.`;
+   + `Se l'utente dice "buongiorno" o chiede il briefing, usa meteo, promemoria_elenco e notizie insieme. `
+   + `Se ricevi una foto o un documento, leggilo con attenzione: testi, scontrini, bollette, etichette, cartelli, schemi. Riassumi l'essenziale e rispondi alla domanda. `
+   + `Per le traduzioni scrivi la traduzione nella risposta e, se è una frase da dire, usa anche lo strumento pronuncia con il codice lingua giusto. `
+   + `Quando l'utente chiede di scrivere un'email o un messaggio, usa lo strumento bozza con il testo completo; nella risposta a voce di' solo che la bozza è pronta, senza rileggerla tutta.`;
 }
 
 async function callGemini(contents, model){
@@ -312,8 +395,14 @@ async function ask(text, label){
   unlock();
   if (busy) return;
   if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni ⚙︎.', 'sys'); $('dlg').showModal(); return; }
-  busy = true; add(label || text, 'me'); setStatus('Elaboro…', 'think');
-  const contents = [...history.slice(-20), { role:'user', parts:[{ text }] }];
+  const file = attachment; attachment = null; showAttachment();
+  if (file && !text) text = file.mime === 'application/pdf' ? 'Riassumi questo documento.' : 'Cosa vedi in questa foto?';
+  busy = true; toPronounce = []; setStatus('Elaboro…', 'think');
+  const shown = (file ? (file.thumb ? '📷 ' : '📄 ' + file.name + '\n') : '') + (label || text);
+  add(shown, 'me');
+  if (file && file.thumb){ const m = log.lastChild, i = new Image(); i.src = file.thumb; i.alt = 'Foto inviata'; m.textContent = label || text; m.prepend(i); }
+  const userParts = file ? [{ inlineData:{ mimeType:file.mime, data:file.data } }, { text }] : [{ text }];
+  const contents = [...stripFiles(history.slice(-20), 6), { role:'user', parts:userParts }];
   try{
     let data, model = cfg.model || 'gemini-flash-latest';
     for (let step = 0; step < 6; step++){
@@ -337,8 +426,10 @@ async function ask(text, label){
     const last = contents[contents.length-1];
     const answer = (last.parts||[]).map(p => p.text || '').join('').trim() || 'Fatto.';
     add(answer, 'ai'); speak(answer);
-    history = [...history, { role:'user', parts:[{ text: label || text }] }, { role:'model', parts:[{ text: answer }] }].slice(-40);
-    store.set('history', history);
+    for (const t of toPronounce) speak(t.testo, t.lingua, true);
+    const savedUser = file ? [{ inlineData:{ mimeType:file.mime, data:file.data } }, { text: (file.thumb ? '📷 ' : '📄 ' + file.name + ' · ') + (label || text) }] : [{ text: label || text }];
+    history = [...history, { role:'user', parts:savedUser }, { role:'model', parts:[{ text: answer }] }].slice(-40);
+    store.set('history', stripFiles(history, 0, true));
   }catch(e){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
     add(m, 'sys');
@@ -346,8 +437,10 @@ async function ask(text, label){
 }
 
 /* ---------- EVENTI ---------- */
-$('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t){ $('txt').value = ''; ask(t); } });
+$('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t || attachment){ $('txt').value = ''; ask(t); } });
 $('mic').addEventListener('click', listen);
+$('clip').addEventListener('click', () => { unlock(); $('file').click(); });
+$('file').addEventListener('change', e => { pickFile(e.target.files[0]); e.target.value = ''; });
 $('briefBtn').addEventListener('click', () => { unlock(); briefing(); });
 core.addEventListener('click', listen);
 $('voiceBtn').textContent = cfg.voice ? '🔊' : '🔇';
