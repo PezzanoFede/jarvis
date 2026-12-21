@@ -118,7 +118,10 @@ body.low .batt b{animation:blink 1.2s ease-in-out infinite}
 .coreText b{font:700 clamp(30px,4.4vw,52px) var(--hud);letter-spacing:.32em;padding-left:.32em;color:#dffaff;text-shadow:0 0 24px #38d6ffcc,0 0 4px #fff}
 .coreText span{display:block;font:500 13px var(--hud);letter-spacing:.5em;color:var(--cyan2);margin-top:6px}
 .coreText small{display:block;font:500 11px var(--hud);color:var(--dim);margin-top:4px;letter-spacing:.2em}
-.convBtn{position:absolute;top:8px;right:10px;z-index:2;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#06182bcc;font:700 10px var(--hud);letter-spacing:.12em;color:var(--dim)}
+.coreBtns{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 150px)}
+body.hot #hotBtn{color:#021;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 18px #38d6ff88}
+body.hot .micbig{animation:breathe 2.4s ease-in-out infinite}
+.convBtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#06182bcc;font:700 10px var(--hud);letter-spacing:.12em;color:var(--dim)}
 body.conv .convBtn{color:#021;background:var(--ok);border-color:var(--ok);box-shadow:0 0 18px #3ee89a88}
 body.conv #convBtn2{background:var(--ok);color:#021;border-color:var(--ok)}
 .voicebox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -375,9 +378,9 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
 
           <div class="panel p-core">
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
-            <button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button>
+            <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.2.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.3.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -562,6 +565,7 @@ function speak(text, lang, queue){
   return new Promise(done => {
     if (!('speechSynthesis' in window) || (!cfg.voice && !lang)) return done();
     if (!queue){ speechSynthesis.cancel(); speakId++; }
+    if (typeof stopWake === 'function') stopWake();
     const id = speakId;
     const clean = text.replace(/[*#_`]/g,'').replace(/\s+/g,' ').trim();
     // frasi brevi: su iPad i testi lunghi a volte vengono troncati
@@ -571,7 +575,7 @@ function speak(text, lang, queue){
     if (cur.trim()) chunks.push(cur);
     if (!chunks.length) return done();
     let finished = false;
-    const finish = () => { if (finished) return; finished = true; if (coreMode === 'speak' && id === speakId) setStatus('In attesa'); done(); };
+    const finish = () => { if (finished) return; finished = true; if (coreMode === 'speak' && id === speakId) setStatus(idleTxt()); done(); };
     // riserva: se l'iPad non segnala la fine, stima la durata
     const rate = lang && !/^it/i.test(lang) ? 0.95 : (cfg.rate || 1.05);
     setTimeout(finish, clean.length * 95 / rate + 3000);
@@ -602,7 +606,7 @@ let conv = false, silent = 0;   // modalità conversazione a mani libere
 const STOP = /^(basta|stop|fine|chiudi|smetti|grazie,? (è|e) tutto|ok,? grazie,? basta|fine conversazione)\b/i;
 
 function listen(fromUser){
-  unlock();
+  unlock(); stopWake();
   if (!SR){ add('Il microfono non è supportato qui. Usa il tasto dettatura 🎤 della tastiera dell’iPad.', 'sys'); $('txt').focus(); setConv(false); return; }
   if (listening){ if (fromUser === true) rec.stop(); return; }
   if (busy) return;
@@ -622,7 +626,7 @@ function listen(fromUser){
     }
   };
   rec.onend = () => {
-    listening = false; if (coreMode === 'listen') setStatus('In attesa');
+    listening = false; if (coreMode === 'listen') setStatus(idleTxt());
     const t = (finalText || $('txt').value).trim(); $('txt').value = '';
     if (t){ silent = 0; heard(t); return; }
     if (conv && !failed){
@@ -651,13 +655,71 @@ function setConv(on){
   renderOv();
 }
 async function startConv(){
-  unlock();
-  if (conv){ setConv(false); if (listening) rec.stop(); speechSynthesis.cancel(); setStatus('In attesa'); return; }
+  unlock(); stopWake();
+  if (conv){ setConv(false); if (listening) rec.stop(); speechSynthesis.cancel(); setStatus(idleTxt()); return; }
   if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni.', 'sys'); openSettings(); return; }
   setConv(true);
   if (!SR){ listen(); return; }
   listen();   // parte subito, nel tocco dell'utente (l'iPad lo richiede)
 }
+
+/* ---------- SEMPRE IN ASCOLTO: si attiva quando sente «Jarvis» ---------- */
+let wakeOn = false, wrec = null, wActive = false, wPhase = 'idle', wTimer = null, wFails = 0;
+const WAKEWORD = /(?:^|[\s,.!?])(?:(?:ehi|hey|ok|ciao)\s+)?(?:jarvis|giarvis|jervis|gervis|charvis|djarvis|jarvys|giarvi|jarvi|jarvos)(?=[\s,.!?]|$)/i;
+function idleTxt(){ return wakeOn ? 'Di’ «Jarvis»…' : 'In attesa'; }
+function setWake(on){
+  wakeOn = on; cfg.wakeWord = on; store.set('cfg', cfg); wFails = 0;
+  document.body.classList.toggle('hot', on);
+  $('hotBtn').setAttribute('aria-pressed', on); $('hotTxt').textContent = '«JARVIS»: ' + (on ? 'ON' : 'OFF');
+  if (on) wakeListen(); else stopWake();
+  if (!busy && !listening) setStatus(idleTxt());
+  renderOv();
+}
+function stopWake(){
+  clearTimeout(wTimer);
+  if (wrec){ const r = wrec; wrec = null; r.onend = r.onresult = r.onerror = null; try{ r.abort(); }catch(e){} }
+  wActive = false; wPhase = 'idle';
+}
+function wakeListen(){
+  if (!wakeOn || !SR || wActive || busy || listening || conv) return;
+  if ('speechSynthesis' in window && speechSynthesis.speaking) return;
+  const r = new SR(); wrec = r; wActive = true; wPhase = 'idle';
+  r.lang = 'it-IT'; r.continuous = true; r.interimResults = true;
+  let from = -1, cut = 0, cmd = '';
+  const finish = () => {
+    const c = cmd.replace(/^[\s,.!?]+/, '').trim();
+    stopWake(); $('txt').value = '';
+    if (!c){ setStatus(idleTxt()); return; }
+    if (/^(sveglia|svegliati)\b/i.test(c)) wakeUp(); else heard(c);
+  };
+  r.onstart = () => { wFails = 0; if (coreMode !== 'listen' && !busy) setStatus(idleTxt()); };
+  r.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if (wPhase === 'idle'){
+        const m = t.match(WAKEWORD);
+        if (!m) continue;
+        wPhase = 'cmd'; from = i; cut = m.index + m[0].length;
+        beep(); setStatus('Ti ascolto…', 'listen');
+        clearTimeout(wTimer); wTimer = setTimeout(finish, 8000);   // 8 secondi per fare la domanda
+      }
+    }
+    if (wPhase !== 'cmd') return;
+    let text = '', fin = true;
+    for (let i = from; i < e.results.length; i++){ text += e.results[i][0].transcript; fin = e.results[i].isFinal; }
+    cmd = text.slice(cut); $('txt').value = cmd.trim();
+    if (fin && cmd.replace(/[\s,.!?]/g, '').length > 1){ clearTimeout(wTimer); wTimer = setTimeout(finish, 700); }
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      if (++wFails >= 2){ setWake(false); add('L’iPad ha fermato l’ascolto continuo. Tocca «JARVIS» nel globo per riattivarlo.', 'sys'); }
+    }
+  };
+  r.onend = () => { wrec = null; wActive = false; if (wPhase === 'cmd') finish(); };
+  try{ r.start(); }catch(e){ wActive = false; wrec = null; }
+}
+// controllo continuo: se l'iPad chiude il microfono (succede spesso), lo riapre
+setInterval(() => { if (wakeOn && !document.hidden) wakeListen(); }, 1500);
 
 /* ---------- INFORMAZIONI SULL'IPAD ---------- */
 // I dati veri (batteria, Wi-Fi…) arrivano dal comando rapido "Jarvis sveglia" di iOS, tramite l'indirizzo.
@@ -1047,7 +1109,7 @@ async function ask(text, label){
     }
     const last = contents[contents.length-1];
     const answer = (last.parts||[]).map(p => p.text || '').join('').trim() || 'Fatto.';
-    add(answer, 'ai'); setStatus('In attesa');
+    add(answer, 'ai'); setStatus(idleTxt());
     const spoken = speak(answer);
     const extra = toPronounce.map(t => speak(t.testo, t.lingua, true));
     if (conv) Promise.all([spoken, ...extra]).then(relisten);
@@ -1057,10 +1119,10 @@ async function ask(text, label){
   }catch(e){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
     setSvc('gemini', e.status === 429 ? 'warn' : 'bad', e.status === 429 ? 'Limite raggiunto' : 'Errore');
-    add(m, 'sys'); setStatus('In attesa');
+    add(m, 'sys'); setStatus(idleTxt());
     if (conv){ setConv(false); speak(e.status === 429 ? 'Ho raggiunto il limite gratuito per il momento. Riproviamo tra poco.' : 'Si è verificato un problema. Riproviamo tra poco.'); }
   }finally{
-    busy = false; if (coreMode === 'think') setStatus('In attesa');
+    busy = false; if (coreMode === 'think') setStatus(idleTxt());
     running.delete('vis'); renderMods(); renderMon(); renderMem(); renderOv();
   }
 }
@@ -1108,7 +1170,7 @@ function renderOv(){
     ['shield', 'Sistema', online ? (cfg.key ? 'Ottimale' : 'Configurazione') : 'Offline', online ? (cfg.key ? 'ok' : 'warn') : 'bad']
   ];
   $('ov').innerHTML = rows.map(r => `<div>${icon(r[0])}<span><b>${r[1]}</b><small class="${r[3]}">${esc(r[2])}</small></span></div>`).join('');
-  const st = battState().low ? ['bad','BATTERIA BASSA'] : !online ? ['bad','OFFLINE'] : !cfg.key ? ['warn','DA CONFIGURARE'] : svc.gemini.st === 'bad' ? ['bad','ERRORE'] : svc.gemini.st === 'warn' ? ['warn','LIMITATO'] : ['ok','OTTIMALE'];
+  const st = battState().low ? ['bad','BATTERIA BASSA'] : wakeOn && online && cfg.key ? ['ok','IN ASCOLTO'] : !online ? ['bad','OFFLINE'] : !cfg.key ? ['warn','DA CONFIGURARE'] : svc.gemini.st === 'bad' ? ['bad','ERRORE'] : svc.gemini.st === 'warn' ? ['warn','LIMITATO'] : ['ok','OTTIMALE'];
   $('sysState').className = st[0]; $('sysState').lastChild.textContent = st[1];
   $('bNet').textContent = online ? 'Online' : 'Offline';
   $('nTask').textContent = open || '';
@@ -1323,6 +1385,13 @@ $('micBig').addEventListener('click', () => { if (conv) setConv(false); listen(t
 sph.addEventListener('click', () => { if (conv) setConv(false); listen(true); });
 $('convBtn').addEventListener('click', startConv);
 $('convBtn2').addEventListener('click', startConv);
+$('hotBtn').addEventListener('click', () => {
+  unlock();
+  if (!SR){ add('Questo browser non permette l’ascolto continuo. Usa il pulsante PARLA A JARVIS.', 'sys'); return; }
+  if (!wakeOn && !cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni.', 'sys'); openSettings(); return; }
+  setWake(!wakeOn);
+  if (wakeOn) event('Sempre in ascolto: di’ «Jarvis» e poi la domanda', 'Il microfono resta acceso', 'ASCOLTO', 'ok', 'mic');
+});
 $('rate').addEventListener('input', e => $('rateVal').textContent = Number(e.target.value).toFixed(2) + '×');
 $('testVoice').addEventListener('click', () => {
   unlock(); const old = [cfg.voiceName, cfg.rate];
@@ -1380,7 +1449,7 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); } });
 
 /* ---------- AVVIO ---------- */
-applyCfg(); showHistory(); setStatus('In attesa');
+applyCfg(); showHistory(); setStatus(idleTxt());
 renderOv(); renderMods(); renderQuick(); renderTimeline(); renderSvc(); renderMon(); renderMem(); renderFeed();
 navigator.storage?.estimate?.().then(e => { storagePct = e.quota ? e.usage / e.quota : 0; renderMon(); }).catch(() => {});
 $('wave1').innerHTML = Array.from({length:24}, (_, k) => `<i style="--h:${6 + Math.round(Math.abs(Math.sin(k*1.7))*24)}px;animation-delay:-${(k%7)/10}s"></i>`).join('');
@@ -1395,6 +1464,15 @@ if (device){ svc.short.st = 'ok'; svc.short.note = 'Dati di ' + hm(device.t); re
 renderBattery(); setInterval(renderBattery, 60000);
 if (woke) $('wake').hidden = false;   // l'iPad richiede un tocco prima di poter parlare
 else if (!cfg.key) setTimeout(openSettings, 500);
+if (cfg.wakeWord && SR){
+  $('coreTxt').textContent = 'TOCCA LO SCHERMO PER L’ASCOLTO';
+  const arm = e => {
+    if (e.target.closest('#hotBtn')) return;   // il pulsante gestisce da sé
+    removeEventListener('click', arm, true); removeEventListener('touchend', arm, true);
+    unlock(); if (!wakeOn) setWake(true);
+  };
+  addEventListener('click', arm, true); addEventListener('touchend', arm, true);
+}
 }
 </script>
 </body>
