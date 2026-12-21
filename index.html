@@ -7,74 +7,393 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jarvis">
-<meta name="theme-color" content="#05080d">
+<meta name="theme-color" content="#030a14">
 <title>Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#05080d;--panel:#0b131d;--line:#16324a;--cyan:#38d6ff;--ink:#e4f4ff;--dim:#7d9bb3;--warn:#ffb347}
+:root{
+  --bg:#030a14; --panel:#071526cc; --panel2:#0a1d33; --line:#14385a; --line2:#1d5580;
+  --cyan:#38d6ff; --cyan2:#7fe8ff; --ink:#e6f6ff; --dim:#7f9fba; --ok:#3ee89a; --warn:#ffb347; --bad:#ff5c7a; --violet:#b07cff;
+  --hud:'Orbitron',system-ui,sans-serif; --txt:'Rajdhani',-apple-system,system-ui,sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:radial-gradient(circle at 50% 20%,#0c2236 0,var(--bg) 60%);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px}
-h1{margin:0;font-size:22px;letter-spacing:.3em;color:var(--cyan);font-weight:600}
-button{font:inherit;color:inherit;cursor:pointer}
-.icon{background:none;border:1px solid var(--line);border-radius:12px;min-width:44px;height:44px;padding:0 12px}
-#core{margin:4px auto 8px;width:150px;height:150px;border-radius:50%;border:2px solid var(--cyan);background:radial-gradient(circle,#bff3ff 0,#38d6ff 18%,#0b3550 45%,transparent 70%);box-shadow:0 0 30px #38d6ff66,inset 0 0 30px #38d6ff55;display:grid;place-items:center;font-size:13px;color:#002233;font-weight:700;flex:none}
-#core.listen{animation:pulse 1s infinite}
-#core.think{animation:spin 1.2s linear infinite;border-style:dashed}
-@keyframes pulse{50%{box-shadow:0 0 60px #38d6ffcc,inset 0 0 40px #38d6ff}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#core{animation:none!important}}
-#status{text-align:center;color:var(--dim);font-size:14px;min-height:21px}
-#log{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px;max-width:860px;width:100%;margin:0 auto}
-.msg{padding:10px 14px;border-radius:14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
-.me{align-self:flex-end;background:#12324a}
-.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
-.sys{align-self:center;color:var(--warn);font-size:14px;text-align:center}
-form{display:flex;gap:8px;padding:12px 18px 16px;max-width:860px;width:100%;margin:0 auto}
-#txt{flex:1;font:inherit;font-size:17px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:48px}
-#send,#mic{border:none;border-radius:14px;min-width:52px;background:var(--cyan);color:#002233;font-weight:700}
-#mic.on{background:var(--warn)}
-#clip{border:1px solid var(--line);border-radius:14px;min-width:48px;background:var(--panel)}
-#att{max-width:860px;width:100%;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px}
-#att img,.msg img{max-height:90px;max-width:140px;border-radius:8px;display:block}
-.msg img{margin-bottom:6px;max-height:160px;max-width:100%}
-#att button{background:none;border:1px solid var(--line);border-radius:10px;min-width:44px;height:44px}
-.draft{align-self:stretch;max-width:100%;background:#0d1c2a;border:1px solid var(--cyan)}
-.draft b{color:var(--cyan)}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(520px,92vw);padding:20px}
-dialog::backdrop{background:#000a}
-label{display:block;margin:14px 0 4px;color:var(--dim);font-size:14px}
-dialog input,dialog select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
-.row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.row .main{background:var(--cyan);color:#002233;border:none;font-weight:700}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 55% 25%,#0b2a48 0,#051325 45%,var(--bg) 80%);color:var(--ink);font:17px/1.4 var(--txt);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan2);outline-offset:2px}
 a{color:var(--cyan)}
-.sys a,.sys button{display:inline-block;margin:6px 4px 0;padding:8px 14px;border-radius:10px;border:1px solid var(--cyan);color:var(--cyan);background:none;text-decoration:none;font-size:15px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- struttura ---------- */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);gap:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:inset 0 0 24px #38d6ff0d,0 0 0 1px #00000040;padding:14px;position:relative;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.panel::before{content:"";position:absolute;inset:-1px;border-radius:14px;pointer-events:none;background:linear-gradient(135deg,#38d6ff55,transparent 22%,transparent 78%,#38d6ff33) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;border:1px solid transparent}
+h2{font:700 12px var(--hud);letter-spacing:.14em;color:var(--cyan2);margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-transform:uppercase}
+h2 small{font:600 13px var(--txt);letter-spacing:0;color:var(--cyan);text-transform:none}
+.tag{font:700 10px var(--hud);letter-spacing:.08em;padding:3px 7px;border-radius:6px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--cyan)}.vio{color:var(--violet)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;display:inline-block;flex:none}
+
+/* ---------- barra laterale ---------- */
+.side{grid-row:1;display:flex;flex-direction:column;gap:10px;padding:10px 0 0 10px;min-height:0}
+.brand{display:flex;align-items:center;gap:12px;padding:14px}
+.logo{width:44px;height:44px;border-radius:50%;border:2px solid var(--cyan);display:grid;place-items:center;box-shadow:0 0 18px #38d6ff88,inset 0 0 12px #38d6ff66;flex:none}
+.logo i{width:14px;height:14px;border-radius:50%;background:var(--cyan2);box-shadow:0 0 12px var(--cyan)}
+.brand b{font:700 21px var(--hud);letter-spacing:.32em;display:block}
+.brand span{font:500 9px var(--hud);letter-spacing:.24em;color:var(--dim);white-space:nowrap}
+nav.panel{padding:8px;display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow:auto}
+nav button{display:flex;align-items:center;gap:12px;background:none;border:1px solid transparent;border-radius:10px;padding:0 12px;min-height:46px;text-align:left;color:var(--ink);font-weight:600;font-size:16px}
+nav button:hover{background:#0f2a45}
+nav button.on{border-color:var(--line2);background:linear-gradient(90deg,#123a5e,#0b2036);box-shadow:inset 3px 0 0 var(--cyan)}
+nav button .n{margin-left:auto;font:700 11px var(--hud);background:#123a5e;border-radius:8px;padding:3px 8px;color:var(--cyan2)}
+nav button .n:empty{display:none}
+.voice{padding:14px;text-align:center}
+.voice h2{margin-bottom:6px}
+.wave{display:flex;align-items:center;justify-content:center;gap:3px;height:34px}
+.wave i{width:3px;border-radius:2px;background:var(--cyan);height:4px;opacity:.7;transition:height .2s}
+body.listen .wave i,body.speak .wave i{animation:eq .9s ease-in-out infinite}
+@keyframes eq{0%,100%{height:4px}50%{height:var(--h,24px)}}
+.voice p{margin:4px 0 10px;color:var(--dim);font-size:15px}
+.micbig{width:84px;height:84px;border-radius:50%;border:2px solid var(--cyan);background:radial-gradient(circle,#0f4d73,#071a2c 70%);box-shadow:0 0 0 8px #38d6ff14,0 0 0 16px #38d6ff0a,0 0 30px #38d6ff66;display:grid;place-items:center;margin:0 auto;color:var(--cyan2)}
+.micbig svg.i{width:32px;height:32px}
+body.listen .micbig{border-color:var(--warn);color:var(--warn);box-shadow:0 0 0 8px #ffb34722,0 0 0 16px #ffb34711,0 0 34px #ffb347aa}
+
+/* ---------- area principale ---------- */
+main{grid-row:1;display:flex;flex-direction:column;min-height:0;gap:10px;padding:10px 10px 0 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status{display:flex;align-items:center;gap:10px;padding:10px 16px;font:700 11px var(--hud);letter-spacing:.12em;border-radius:12px}
+.status b{display:flex;align-items:center;gap:6px}
+.clock{flex:1;text-align:center;line-height:1.1}
+.clock small{display:block;color:var(--dim);font-size:15px;font-weight:600}
+.clock b{font:700 30px var(--hud);color:var(--cyan2);text-shadow:0 0 18px #38d6ff88;letter-spacing:.04em}
+.tools{display:flex;align-items:center;gap:8px}
+.search{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;height:46px;width:230px;color:var(--dim)}
+.search input{background:none;border:0;outline:0;width:100%;font-size:16px;color:var(--ink)}
+.ib{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;padding:0;color:var(--ink)}
+.op{display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;height:46px;border-radius:12px;text-align:right;line-height:1.05}
+.op b{display:block;font-size:15px}.op small{color:var(--dim);font-size:12px}
+.op i{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--cyan);display:grid;place-items:center;font-style:normal;font:700 14px var(--hud);color:var(--cyan2)}
+#menuBtn{display:none}
+.views{flex:1;min-height:0;overflow:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.view{display:none}.view.on{display:block}
+
+/* ---------- griglia del Command Center ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.p-ov{grid-column:span 3}.p-core{grid-column:span 6}.p-feed{grid-column:span 3}
+.p-mods{grid-column:span 5}.p-time{grid-column:span 4}.p-quick{grid-column:span 3}
+.p-mon{grid-column:span 4}.p-mem{grid-column:span 3}.p-svc{grid-column:span 5}
+
+.ov{display:flex;flex-direction:column;gap:7px}
+.ov div{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#0a1d33aa}
+.ov svg.i{color:var(--cyan)}
+.ov b{display:block;font-size:15px;line-height:1.1}.ov small{font-size:13px;font-weight:600}
+
+.p-core{padding:0;overflow:hidden;min-height:330px;display:flex;flex-direction:column}
+#sphere{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.coreText{position:relative;pointer-events:none;text-align:center;margin-top:auto;margin-bottom:auto;padding-top:20px}
+.coreText b{font:700 clamp(30px,4.4vw,52px) var(--hud);letter-spacing:.32em;padding-left:.32em;color:#dffaff;text-shadow:0 0 24px #38d6ffcc,0 0 4px #fff}
+.coreText span{display:block;font:500 13px var(--hud);letter-spacing:.5em;color:var(--cyan2);margin-top:6px}
+.coreText small{display:block;font:500 11px var(--hud);color:var(--dim);margin-top:4px;letter-spacing:.2em}
+.coreState{position:absolute;top:12px;left:14px;font:700 11px var(--hud);letter-spacing:.12em;color:var(--cyan2);display:flex;gap:8px;align-items:center}
+.sub{position:relative;margin:0 14px 12px;padding:10px 14px;border-radius:12px;background:#03101ecc;border:1px solid var(--line);font-size:16px;max-height:116px;overflow:auto}
+.sub p{margin:0}.sub .q{color:var(--dim)}.sub .a{color:var(--ink);font-weight:600}
+.sub:empty{display:none}
+
+.feed{display:flex;flex-direction:column;gap:7px}
+.fi{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0a1d33aa;text-decoration:none;color:var(--ink)}
+.fi svg.i{margin-top:2px}
+.fi div{flex:1}
+.fi b{display:block;font-size:15px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fi small{font-size:13px}
+.empty{color:var(--dim);font-size:15px;padding:6px 2px}
+
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mod{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#0a1d33aa;text-align:left;min-height:62px}
+.mod .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;border:1px solid currentColor;background:#ffffff08;flex:none}
+.mod b{display:block;font-size:15px;line-height:1.1}
+.mod small{font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.mod.run{border-color:var(--cyan);box-shadow:0 0 16px #38d6ff55}
+.mod .bars{margin-left:auto;display:flex;gap:2px;align-items:flex-end;height:22px}
+.mod .bars i{width:2px;height:4px;background:currentColor;border-radius:1px;opacity:.6}
+.mod.run .bars i{animation:eq .7s ease-in-out infinite}
+
+.tl{display:flex;flex-direction:column;gap:2px}
+.tl div{display:grid;grid-template-columns:52px 14px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid #14385a88;font-size:15px}
+.tl time{color:var(--dim);font:600 12px var(--hud)}
+.tl b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl small{font-size:13px;color:var(--dim);white-space:nowrap}
+.tl .done b{text-decoration:line-through;color:var(--dim)}
+
+.qc{display:flex;flex-direction:column;gap:7px}
+.qc button,.btn{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#0a1d33aa;font-weight:600;font-size:15px;text-align:left;color:var(--ink)}
+.qc button:hover,.btn:hover,.mod:hover{border-color:var(--line2);background:#10304f}
+.qc svg.i{color:var(--cyan)}
+
+.gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.gauge{position:relative;width:min(100%,104px);aspect-ratio:1;margin:0 auto}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:9}
+.gauge .bg{stroke:#123050}.gauge .fg{stroke:var(--cyan);stroke-linecap:round;filter:drop-shadow(0 0 4px #38d6ff);transition:stroke-dashoffset .6s}
+.gauge div{position:absolute;inset:0;display:grid;place-content:center;line-height:1.1}
+.gauge b{font:700 16px var(--hud)}
+.gauges p{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--dim)}
+
+.memw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#stars{width:100%;height:130px}
+.memw dl{margin:0;font-size:13px;color:var(--dim)}
+.memw dd{margin:0 0 6px;font:700 19px var(--hud);color:var(--ink)}
+
+.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.svc div{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0a1d33aa}
+.svc b{display:block;font-size:15px;line-height:1.1}
+.svc small{font-size:13px;font-weight:600}
+
+/* ---------- conversazione ---------- */
+.chatp{display:flex;flex-direction:column;height:100%}
+.view.chat.on{height:100%}
+#log{display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1;padding:4px 4px 10px}
+.msg{padding:10px 14px;border-radius:14px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+.me{align-self:flex-end;background:#12385a;border:1px solid var(--line2)}
+.ai{align-self:flex-start;background:#0a1d33;border:1px solid var(--line)}
+.sys{align-self:center;color:var(--warn);font-size:15px;text-align:center;font-weight:600}
+.msg img{display:block;max-height:180px;max-width:100%;border-radius:8px;margin-bottom:6px}
+.msg.hide{display:none}
+.sys a,.sys button{display:inline-block;margin:6px 4px 0;padding:8px 14px;border-radius:10px;border:1px solid var(--cyan);color:var(--cyan);background:none;text-decoration:none;font-size:15px;font-weight:600}
+.draft{align-self:stretch;max-width:100%;background:#0d2238;border:1px solid var(--cyan)}
+.draft > b{color:var(--cyan2)}
+
+/* ---------- promemoria ---------- */
+.addr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.addr input{flex:1 1 200px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#03101e;padding:0 12px;font-size:16px}
+.addr input[type=datetime-local]{flex:0 1 230px}
+.rl{display:flex;flex-direction:column;gap:8px}
+.ri{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0a1d33aa;flex-wrap:wrap}
+.ri div{flex:1 1 200px}.ri b{display:block}.ri small{color:var(--dim)}
+.ri a,.ri button{min-height:40px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:none;text-decoration:none;color:var(--cyan);font-weight:600;font-size:15px}
+.ri.done{opacity:.55}
+
+/* ---------- barra in basso ---------- */
+.bottom{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 10px}
+.chips{display:flex;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 12px;line-height:1.1;border-radius:12px}
+.chip svg.i{color:var(--cyan)}
+.chip small{display:block;color:var(--dim);font-size:12px}.chip b{font-size:15px;white-space:nowrap}
+.talk{flex:1;display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;border:1px solid var(--line2);background:#06182bdd;box-shadow:0 0 22px #38d6ff33,inset 0 0 18px #38d6ff1a}
+.talk input{flex:1;background:none;border:0;outline:0;font-size:17px;padding:0 8px;min-height:44px;color:var(--ink)}
+.talk input::placeholder{color:#7fa6c4}
+.rb{width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:#0a2440;display:grid;place-items:center;color:var(--cyan2);padding:0;flex:none}
+#mic{display:flex;align-items:center;gap:10px;height:48px;border-radius:999px;border:1px solid var(--cyan);padding:0 18px;background:linear-gradient(180deg,#0f4f78,#0a2c49);color:#e8fbff;font:700 12px var(--hud);letter-spacing:.12em;box-shadow:0 0 18px #38d6ff66}
+body.listen #mic{border-color:var(--warn);background:linear-gradient(180deg,#7a4a10,#3d2508);box-shadow:0 0 22px #ffb34799}
+#send{background:var(--cyan);color:#012;border:0}
+.brief{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:#0a1d33;font-weight:700;color:var(--ink)}
+.brief svg.i{color:var(--warn)}
+#att{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#0a1d33f2;border:1px solid var(--cyan);z-index:5;max-width:92vw;font-size:15px}
+#att[hidden]{display:none}
+#att img{height:56px;border-radius:8px}
+#att button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:none}
+
+/* ---------- impostazioni ---------- */
+dialog{background:#071526;color:var(--ink);border:1px solid var(--line2);border-radius:18px;width:min(540px,94vw);padding:22px;box-shadow:0 0 40px #38d6ff33}
+dialog::backdrop{background:#000b}
+dialog h3{font:700 16px var(--hud);letter-spacing:.14em;color:var(--cyan2);margin:0 0 6px}
+label{display:block;margin:14px 0 4px;color:var(--dim);font-size:15px;font-weight:600}
+dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#03101e}
+.row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.row button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line2);background:#0a1d33;font-weight:700}
+.row .main{background:var(--cyan);color:#012;border:0}
+
+/* ---------- adattamento schermo ---------- */
+@media (max-width:1299px){
+  .app{grid-template-columns:78px minmax(0,1fr)}
+  .brand{justify-content:center;padding:10px 0}.brand > div:not(.logo){display:none}
+  nav button{justify-content:center;padding:0;position:relative}
+  nav button span{display:none}
+  nav button .n{position:absolute;top:2px;right:2px;margin:0;padding:1px 5px}
+  .voice{padding:10px 4px}.voice h2,.voice p,.voice .wave{display:none}
+  .micbig{width:56px;height:56px;box-shadow:0 0 0 5px #38d6ff14,0 0 20px #38d6ff66}
+  .micbig svg.i{width:24px;height:24px}
+  .search{width:170px}
+  .chips .chip:nth-child(3){display:none}
+}
+@media (max-width:1100px){
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .p-core{grid-column:span 6;min-height:360px;order:-1}
+  .status > span{display:none}
+  .clock b{font-size:24px}
+  .search{width:150px}
+  .p-ov,.p-feed,.p-time,.p-quick,.p-mon,.p-mem{grid-column:span 3}
+  .p-mods,.p-svc{grid-column:span 6}
+  .op div{display:none}
+  .chips{display:none}
+}
+@media (max-width:700px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);height:auto;min-height:100dvh}
+  .side{position:fixed;inset:0 auto 0 0;width:250px;z-index:10;background:#030a14f5;padding:10px;transform:translateX(-105%);transition:transform .25s}
+  body.menu .side{transform:none}
+  .side .brand div,.side nav button span,.side .voice h2,.side .voice p,.side .voice .wave{display:revert}
+  .side nav button{justify-content:flex-start;padding:0 12px}
+  main{grid-column:1;padding:10px 10px 0}
+  #menuBtn{display:grid}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid > *{grid-column:1/-1!important}
+  .search{display:none}
+  .clock b{font-size:22px}
+  #mic span{display:none}#mic{padding:0 13px}
+  .brief span{display:none}
+  .views{overflow:visible}
+  .view.chat.on{height:auto}#log{max-height:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>JARVIS</h1>
-  <div>
-    <button class="icon" id="briefBtn" title="Briefing del giorno">☀︎</button>
-    <button class="icon" id="voiceBtn" title="Voce on/off">🔊</button>
-    <button class="icon" id="setBtn" title="Impostazioni">⚙︎</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l8-8a3.5 3.5 0 015 5l-8 8a2 2 0 01-3-3l7-7"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.3 3.3 0 007 18z"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 01-2 2M7 8h7M7 12h7M7 16h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-6a3 3 0 00-1 .2M20 4v14h-7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2c0 5-3 9-5 10M5 9c1 3 4 5 7 6M13 21l4-9 4 9M14.5 18h5"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
+    <symbol id="i-core" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- BARRA LATERALE -->
+  <aside class="side">
+    <div class="brand panel"><div class="logo"><i></i></div><div><b>JARVIS</b><span>COMMAND CENTER</span></div></div>
+    <nav class="panel" aria-label="Sezioni">
+      <button data-view="home" class="on"><svg class="i"><use href="#i-home"/></svg><span>Command Center</span></button>
+      <button data-view="chat"><svg class="i"><use href="#i-chat"/></svg><span>Conversazione</span><em class="n" id="nChat"></em></button>
+      <button data-view="tasks"><svg class="i"><use href="#i-task"/></svg><span>Promemoria</span><em class="n" id="nTask"></em></button>
+      <button data-act="photo"><svg class="i"><use href="#i-cam"/></svg><span>Foto e documenti</span></button>
+      <button data-act="brief"><svg class="i"><use href="#i-sun"/></svg><span>Briefing</span></button>
+      <button data-act="settings"><svg class="i"><use href="#i-gear"/></svg><span>Impostazioni</span></button>
+    </nav>
+    <div class="voice panel">
+      <h2>Stato voce</h2>
+      <div class="wave" id="wave1"></div>
+      <p id="voiceTxt">Pronto</p>
+      <button class="micbig" id="micBig" aria-label="Tocca per parlare"><svg class="i"><use href="#i-mic"/></svg></button>
+      <p style="margin:10px 0 0">Tocca per parlare</p>
+    </div>
+  </aside>
+
+  <!-- AREA PRINCIPALE -->
+  <main>
+    <div class="top">
+      <button class="ib panel" id="menuBtn" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
+      <div class="status panel"><span>STATO SISTEMA</span><b id="sysState" class="ok"><i class="dot"></i><span>OTTIMALE</span></b></div>
+      <div class="clock"><small id="date"></small><b id="clock">--:--:--</b></div>
+      <div class="tools">
+        <label class="search panel" style="margin:0"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Cerca nella chat…" aria-label="Cerca nella conversazione"></label>
+        <button class="ib panel" id="voiceBtn" aria-label="Voce on/off"><svg class="i"><use href="#i-vol"/></svg></button>
+        <button class="ib panel" id="setBtn" aria-label="Impostazioni"><svg class="i"><use href="#i-gear"/></svg></button>
+        <div class="op panel"><div><b id="opName">Signore</b><small>Operatore</small></div><i id="opInit">S</i></div>
+      </div>
+    </div>
+
+    <div class="views">
+      <!-- COMMAND CENTER -->
+      <section class="view on" id="v-home">
+        <div class="grid">
+          <div class="panel p-ov"><h2>Panoramica AI</h2><div class="ov" id="ov"></div></div>
+
+          <div class="panel p-core">
+            <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
+            <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v4.0.0 · GEMINI</small></div>
+            <div class="sub" id="sub"></div>
+          </div>
+
+          <div class="panel p-feed"><h2>Flusso live <span class="tag ok">LIVE</span></h2><div class="feed" id="feed"></div></div>
+
+          <div class="panel p-mods"><h2>Moduli <small>tocca per provare</small></h2><div class="mods" id="mods"></div></div>
+
+          <div class="panel p-time"><h2>Agenda di oggi <small id="tlCount"></small></h2><div class="tl" id="tl"></div></div>
+
+          <div class="panel p-quick"><h2>Comandi rapidi</h2><div class="qc" id="qc"></div></div>
+
+          <div class="panel p-mon"><h2>Monitor</h2><div class="gauges" id="gauges"></div></div>
+
+          <div class="panel p-mem"><h2>Memoria</h2><div class="memw"><canvas id="stars"></canvas><dl id="memStats"></dl></div></div>
+
+          <div class="panel p-svc"><h2>Servizi collegati <small id="svcCount"></small></h2><div class="svc" id="svc"></div></div>
+        </div>
+      </section>
+
+      <!-- CONVERSAZIONE -->
+      <section class="view chat" id="v-chat">
+        <div class="panel chatp"><h2>Conversazione <small id="qInfo"></small></h2><div id="log"></div></div>
+      </section>
+
+      <!-- PROMEMORIA -->
+      <section class="view" id="v-tasks">
+        <div class="panel">
+          <h2>Promemoria</h2>
+          <form class="addr" id="remForm">
+            <input id="remText" placeholder="Cosa devo ricordarti?" aria-label="Testo del promemoria">
+            <input id="remWhen" type="datetime-local" aria-label="Data e ora">
+            <button class="btn" style="justify-content:center"><svg class="i"><use href="#i-bell"/></svg>Aggiungi</button>
+          </form>
+          <div class="rl" id="rl"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- BARRA IN BASSO -->
+  <div class="bottom">
+    <div class="chips">
+      <div class="chip panel"><svg class="i"><use href="#i-pin"/></svg><div><small>Posizione</small><b id="bCity">—</b></div></div>
+      <div class="chip panel"><svg class="i"><use href="#i-cloud"/></svg><div><small>Meteo</small><b id="bWx">—</b></div></div>
+      <div class="chip panel"><svg class="i"><use href="#i-wifi"/></svg><div><small>Rete</small><b id="bNet">—</b></div></div>
+    </div>
+    <form class="talk" id="f">
+      <button type="button" class="rb" id="clip" aria-label="Allega foto o documento"><svg class="i"><use href="#i-clip"/></svg></button>
+      <input type="file" id="file" accept="image/*,application/pdf" hidden>
+      <input id="txt" placeholder="Scrivi a Jarvis…" autocomplete="off" aria-label="Messaggio per Jarvis">
+      <button type="button" id="mic"><svg class="i"><use href="#i-mic"/></svg><span>PARLA A JARVIS</span></button>
+      <button class="rb" id="send" aria-label="Invia"><svg class="i"><use href="#i-send"/></svg></button>
+    </form>
+    <button class="brief" id="briefBtn"><svg class="i"><use href="#i-sun"/></svg><span>Briefing</span></button>
   </div>
-</header>
-<button id="core" aria-label="Parla con Jarvis">PARLA</button>
-<div id="status">In attesa</div>
-<div id="log"></div>
+</div>
+
 <div id="att" hidden></div>
-<form id="f">
-  <button type="button" id="clip" aria-label="Allega foto o documento">📎</button>
-  <input type="file" id="file" accept="image/*,application/pdf" hidden>
-  <input id="txt" placeholder="Scrivi a Jarvis…" autocomplete="off">
-  <button type="button" id="mic" aria-label="Microfono">🎤</button>
-  <button id="send" aria-label="Invia">➤</button>
-</form>
 
 <dialog id="dlg">
-  <h2 style="margin-top:0">Impostazioni</h2>
+  <h3>IMPOSTAZIONI</h3>
   <label for="kGem">Chiave API Google Gemini (gratuita)</label>
   <input id="kGem" type="password" placeholder="AIza…" autocomplete="off">
   <small><a href="https://aistudio.google.com/apikey" target="_blank">Ottieni la chiave su aistudio.google.com</a></small>
@@ -97,24 +416,80 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('jarvis_'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem('jarvis_'+k, JSON.stringify(v)); }catch(e){} }
 };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon = (n, cls) => `<svg class="i ${cls||''}"><use href="#i-${n}"/></svg>`;
 
 let cfg = store.get('cfg', {key:'', name:'Signore', city:'', model:'gemini-flash-latest', voice:true});
 let history = store.get('history', []);   // formato Gemini: {role, parts}
-const log = $('log'), core = $('core'), statusEl = $('status');
+let stats = store.get('stats', { day:'', today:0, total:0, photos:0, tools:{} });
+const log = $('log');
 
-function setStatus(t, mode){ statusEl.textContent = t; core.className = mode || ''; }
+/* ---------- STATO GENERALE ---------- */
+const svc = {   // stato reale dei servizi, aggiornato quando vengono usati
+  gemini:{ name:'Gemini', icon:'core', st:'idle', note:'In attesa' },
+  google:{ name:'Ricerca Google', icon:'search', st:'idle', note:'Non ancora usata' },
+  meteo: { name:'Open-Meteo', icon:'cloud', st:'idle', note:'Non ancora usato' },
+  wiki:  { name:'Wikipedia', icon:'book', st:'idle', note:'Non ancora usata' },
+  ansa:  { name:'ANSA notizie', icon:'news', st:'idle', note:'Non ancora usata' },
+  voce:  { name:'Voce iPad', icon:'vol', st:'idle', note:'' },
+  mic:   { name:'Microfono', icon:'mic', st:'idle', note:'' }
+};
+const stCls = { ok:'ok', warn:'warn', bad:'bad', idle:'info' };
+function setSvc(k, st, note){ svc[k].st = st; if (note !== undefined) svc[k].note = note; renderSvc(); renderOv(); }
+let lastLatency = 0, coreMode = 'idle', events = [], headlines = [], weatherNow = null;
+
+function setStatus(t, mode){
+  coreMode = mode || 'idle';
+  document.body.classList.toggle('listen', coreMode === 'listen');
+  document.body.classList.toggle('speak', coreMode === 'speak');
+  $('coreTxt').textContent = t.toUpperCase();
+  $('voiceTxt').textContent = t;
+  $('coreDot').className = 'dot ' + ({listen:'warn', think:'vio', speak:'ok'}[coreMode] || 'info');
+}
+function bumpStats(tool){
+  const today = new Date().toDateString();
+  if (stats.day !== today){ stats.day = today; stats.today = 0; }
+  if (tool) stats.tools[tool] = (stats.tools[tool]||0) + 1; else { stats.today++; stats.total++; }
+  store.set('stats', stats);
+}
+function event(title, sub, tag, cls, ic){
+  events.unshift({ title, sub, tag, cls, ic, t:Date.now() }); events = events.slice(0, 5); renderFeed();
+}
+
+/* ---------- MESSAGGI ---------- */
 function add(text, who){
   const d = document.createElement('div');
   d.className = 'msg ' + who; d.textContent = text;
   log.appendChild(d); log.scrollTop = log.scrollHeight;
+  if (who === 'me') $('sub').innerHTML = `<p class="q">Tu: ${esc(text)}</p>`;
+  if (who === 'ai') $('sub').insertAdjacentHTML('beforeend', `<p class="a">Jarvis: ${esc(text)}</p>`);
+  if (who === 'sys') event(text, 'Sistema', 'INFO', 'warn', 'warn');
+  $('nChat').textContent = log.querySelectorAll('.me').length || '';
+  return d;
 }
 function showHistory(){
-  log.innerHTML = '';
+  log.innerHTML = ''; $('sub').innerHTML = '';
   for (const m of history){
     const t = (m.parts||[]).map(p => p.text || '').join('').trim();
-    if (t) add(t, m.role === 'user' ? 'me' : 'ai');
+    if (t){
+      const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'me' : 'ai'); d.textContent = t; log.appendChild(d);
+    }
   }
-  if (!history.length) add('Buongiorno. Sono Jarvis, il tuo assistente personale. Come posso aiutarti?', 'ai');
+  if (!history.length){ const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = 'Buongiorno. Sono Jarvis, il tuo assistente personale. Come posso aiutarti?'; log.appendChild(d); }
+  const last = history.slice(-2);
+  if (last.length === 2) $('sub').innerHTML = `<p class="q">Tu: ${esc(last[0].parts.map(p=>p.text||'').join(''))}</p><p class="a">Jarvis: ${esc(last[1].parts.map(p=>p.text||'').join(''))}</p>`;
+  else $('sub').innerHTML = '<p class="a">Buongiorno. Tocca il nucleo o il microfono e parlami.</p>';
+  $('nChat').textContent = log.querySelectorAll('.me').length || '';
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- NAVIGAZIONE ---------- */
+function go(v){
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('nav [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  document.body.classList.remove('menu');
+  if (v === 'chat') log.scrollTop = log.scrollHeight;
+  if (v === 'tasks') renderRemList();
 }
 
 /* ---------- VOCE (sintesi) ---------- */
@@ -122,8 +497,10 @@ let itVoice = null;
 function pickVoice(){
   const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith('it'));
   itVoice = vs.find(v => /luca|alice|federica|enhanced|premium/i.test(v.name)) || vs[0] || null;
+  svc.voce.st = vs.length ? 'ok' : 'warn'; svc.voce.note = itVoice ? itVoice.name : (vs.length ? 'Italiano' : 'Nessuna voce italiana');
+  renderSvc();
 }
-if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } else { svc.voce.st = 'bad'; svc.voce.note = 'Non supportata'; }
 function speak(text, lang, queue){
   if (!('speechSynthesis' in window)) return;
   if (!cfg.voice && !lang) return;
@@ -135,15 +512,17 @@ function speak(text, lang, queue){
     const v = vs.find(v => v.lang.toLowerCase() === lang.toLowerCase()) || vs.find(v => v.lang.toLowerCase().startsWith(base));
     if (v) u.voice = v; u.rate = 0.95;
   } else { u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1.05; }
+  u.onstart = () => { if (coreMode !== 'listen') setStatus('Sto parlando', 'speak'); };
+  u.onend = () => { if (coreMode === 'speak' && !speechSynthesis.pending) setStatus('In attesa'); };
   speechSynthesis.speak(u);
 }
-let toPronounce = [];   // frasi in lingua straniera da leggere dopo la risposta
-// iPad: l'audio va "sbloccato" con un tocco
+let toPronounce = [];
 let unlocked = false;
 function unlock(){ if (unlocked || !('speechSynthesis' in window)) return; unlocked = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
 
 /* ---------- MICROFONO (riconoscimento) ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+svc.mic.st = SR ? 'ok' : 'warn'; svc.mic.note = SR ? 'Italiano' : 'Usa la dettatura';
 let rec = null, listening = false;
 function listen(){
   unlock();
@@ -152,14 +531,14 @@ function listen(){
   speechSynthesis.cancel();
   rec = new SR(); rec.lang = 'it-IT'; rec.interimResults = true; rec.continuous = false;
   let finalText = '';
-  rec.onstart = () => { listening = true; $('mic').classList.add('on'); setStatus('Ti ascolto…', 'listen'); };
+  rec.onstart = () => { listening = true; setStatus('Ti ascolto…', 'listen'); };
   rec.onresult = e => {
     let t = ''; for (const r of e.results) t += r[0].transcript;
     $('txt').value = t; if (e.results[e.results.length-1].isFinal) finalText = t;
   };
-  rec.onerror = e => { if (e.error === 'not-allowed') add('Permesso microfono negato. Su iPad: Impostazioni › Safari › Microfono › Consenti.', 'sys'); };
+  rec.onerror = e => { if (e.error === 'not-allowed'){ setSvc('mic', 'bad', 'Permesso negato'); add('Permesso microfono negato. Su iPad: Impostazioni › App › Safari › Microfono › Consenti.', 'sys'); } };
   rec.onend = () => {
-    listening = false; $('mic').classList.remove('on'); setStatus('In attesa');
+    listening = false; setStatus('In attesa');
     const t = (finalText || $('txt').value).trim();
     if (t){ $('txt').value = ''; ask(t); }
   };
@@ -184,35 +563,55 @@ const tools = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ testo:{type:'STRING'}, lingua:{type:'STRING', description:'Codice lingua, es. en-US, en-GB, de-DE, fr-FR, es-ES, pt-PT, ja-JP'} }, required:['testo','lingua'] } },
   { name:'bozza', description:'Mostra una bozza di email o messaggio pronta da copiare, inviare o condividere',
     parameters:{ type:'OBJECT', properties:{ tipo:{type:'STRING', description:'email oppure messaggio'}, destinatario:{type:'STRING', description:'Indirizzo email se noto, altrimenti vuoto'}, oggetto:{type:'STRING'}, testo:{type:'STRING'} }, required:['tipo','testo'] } },
-  { name:'timer', description:'Imposta un timer/promemoria che suona dopo N minuti (funziona finché l’app è aperta)',
+  { name:'timer', description:'Imposta un timer che suona dopo N minuti (funziona finché l’app è aperta)',
     parameters:{ type:'OBJECT', properties:{ minuti:{type:'NUMBER'}, messaggio:{type:'STRING'} }, required:['minuti'] } }
 ]}];
 
-const WMO = {0:'sereno',1:'quasi sereno',2:'parzialmente nuvoloso',3:'coperto',45:'nebbia',48:'nebbia',51:'pioviggine',53:'pioviggine',55:'pioviggine',61:'pioggia debole',63:'pioggia',65:'pioggia forte',71:'neve debole',73:'neve',75:'neve forte',80:'rovesci',81:'rovesci',82:'rovesci forti',95:'temporale',96:'temporale con grandine',99:'temporale con grandine'};
+/* Moduli mostrati nel Command Center: ognuno si illumina quando Jarvis lo usa davvero */
+const MODS = [
+  { id:'meteo', name:'Meteo', icon:'cloud', cls:'info', tools:['meteo'], ex:'Che tempo farà domani?' },
+  { id:'news', name:'Notizie', icon:'news', cls:'warn', tools:['notizie'], ex:'Quali sono le notizie di oggi?' },
+  { id:'wiki', name:'Ricerca', icon:'book', cls:'ok', tools:['wikipedia'], ex:'Chi era Leonardo da Vinci?' },
+  { id:'rem', name:'Promemoria', icon:'bell', cls:'vio', tools:['promemoria_aggiungi','promemoria_elenco','promemoria_rimuovi'], ex:'Ricordami domani alle 9 di ' },
+  { id:'vis', name:'Visione', icon:'eye', cls:'info', tools:['visione'], ex:null },
+  { id:'lang', name:'Traduttore', icon:'lang', cls:'ok', tools:['pronuncia'], ex:'Come si dice in inglese: ' },
+  { id:'pen', name:'Scrittura', icon:'pen', cls:'warn', tools:['bozza'], ex:'Scrivi un’email per ' },
+  { id:'tim', name:'Timer', icon:'timer', cls:'vio', tools:['timer'], ex:'Imposta un timer di 10 minuti' }
+];
+const running = new Set();
+function modOf(tool){ return MODS.find(m => m.tools.includes(tool)); }
+
+const WMO = {0:'sereno',1:'quasi sereno',2:'parz. nuvoloso',3:'coperto',45:'nebbia',48:'nebbia',51:'pioviggine',53:'pioviggine',55:'pioviggine',61:'pioggia debole',63:'pioggia',65:'pioggia forte',71:'neve debole',73:'neve',75:'neve forte',80:'rovesci',81:'rovesci',82:'rovesci forti',95:'temporale',96:'temporale e grandine',99:'temporale e grandine'};
+
+async function weather(city){
+  const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=it&name=' + encodeURIComponent(city))).json();
+  if (!g.results) return {errore:'città non trovata'};
+  const p = g.results[0];
+  const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`)).json();
+  setSvc('meteo', 'ok', 'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));
+  return { luogo: p.name + ', ' + (p.country||''),
+    ora: { temperatura: Math.round(w.current.temperature_2m) + '°C', cielo: WMO[w.current.weather_code] || w.current.weather_code, vento: w.current.wind_speed_10m + ' km/h' },
+    giorni: w.daily.time.map((d,i) => ({ data:d, cielo:WMO[w.daily.weather_code[i]], min:w.daily.temperature_2m_min[i], max:w.daily.temperature_2m_max[i], pioggia:w.daily.precipitation_probability_max[i] + '%' })) };
+}
 
 async function runTool(name, a){
+  const m = modOf(name); if (m){ running.add(m.id); renderMods(); }
+  bumpStats(name);
   try{
-    if (name === 'meteo'){
-      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=it&name=' + encodeURIComponent(a.citta || cfg.city))).json();
-      if (!g.results) return {errore:'città non trovata'};
-      const p = g.results[0];
-      const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`)).json();
-      return { luogo: p.name + ', ' + (p.country||''),
-        ora: { temperatura: w.current.temperature_2m + '°C', cielo: WMO[w.current.weather_code] || w.current.weather_code, vento: w.current.wind_speed_10m + ' km/h' },
-        giorni: w.daily.time.map((d,i) => ({ data:d, cielo:WMO[w.daily.weather_code[i]], min:w.daily.temperature_2m_min[i], max:w.daily.temperature_2m_max[i], pioggia:w.daily.precipitation_probability_max[i] + '%' })) };
-    }
+    if (name === 'meteo'){ try{ return await weather(a.citta || cfg.city); }catch(e){ setSvc('meteo','bad','Non raggiungibile'); throw e; } }
     if (name === 'wikipedia'){
-      const s = await (await fetch('https://it.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=' + encodeURIComponent(a.argomento))).json();
-      const t = s.query?.search?.[0]?.title; if (!t) return {errore:'nessun risultato'};
-      const r = await (await fetch('https://it.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))).json();
-      return { titolo: r.title, riassunto: r.extract };
+      try{
+        const s = await (await fetch('https://it.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch=' + encodeURIComponent(a.argomento))).json();
+        const t = s.query?.search?.[0]?.title; setSvc('wiki','ok','Ultima: ' + (t || a.argomento)); if (!t) return {errore:'nessun risultato'};
+        const r = await (await fetch('https://it.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))).json();
+        return { titolo: r.title, riassunto: r.extract };
+      }catch(e){ setSvc('wiki','bad','Non raggiungibile'); throw e; }
     }
     if (name === 'notizie') return await news(a.argomento);
     if (name === 'promemoria_aggiungi'){
       const d = new Date(a.quando);
       if (isNaN(d)) return {errore:'data non valida, usa AAAA-MM-GGTHH:MM'};
-      const r = { id: Date.now() % 100000, testo: a.testo, quando: d.getTime(), fatto:false };
-      reminders.push(r); saveRem(); reminderCard(r);
+      const r = addReminder(a.testo, d);
       return { ok:true, id:r.id, quando: fmt(d) };
     }
     if (name === 'promemoria_elenco')
@@ -225,12 +624,16 @@ async function runTool(name, a){
     if (name === 'bozza'){ draftCard(a); return { ok:true, mostrata_a_schermo:true }; }
     if (name === 'timer'){
       const min = Number(a.minuti) || 1, msg = a.messaggio || 'Il timer è scaduto';
-      setTimeout(() => { beep(); add('⏰ ' + msg, 'sys'); speak(cfg.name + ', ' + msg); }, min * 60000);
+      const t = { testo:'⏱ ' + msg, quando: Date.now() + min*60000 };
+      timers.push(t); renderTimeline();
+      setTimeout(() => { timers = timers.filter(x => x !== t); renderTimeline(); beep(); add('⏰ ' + msg, 'sys'); speak(cfg.name + ', ' + msg); }, min * 60000);
       return { ok:true, scade_tra_minuti:min };
     }
   }catch(e){ return {errore: String(e.message || e)}; }
+  finally{ if (m) setTimeout(() => { running.delete(m.id); renderMods(); }, 900); }
   return {errore:'strumento sconosciuto'};
 }
+
 /* ---------- BOZZE DI EMAIL E MESSAGGI ---------- */
 function draftCard(a){
   const d = document.createElement('div'); d.className = 'msg draft';
@@ -245,13 +648,14 @@ function draftCard(a){
   else link('WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(a.testo));
   if (navigator.share) btn('Condividi…', () => navigator.share({ title: a.oggetto || '', text: a.testo }).catch(() => {}));
   d.append(head, body, bar); log.appendChild(d); log.scrollTop = log.scrollHeight;
+  event('Bozza pronta: ' + (a.oggetto || a.tipo), 'Apri la conversazione', 'BOZZA', 'warn', 'pen');
+  go('chat');
 }
 
 /* ---------- FOTO E DOCUMENTI ---------- */
-let attachment = null;   // { mime, data(base64), name, thumb }
+let attachment = null;
 function readAs(file, how){ return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r[how](file); }); }
 async function shrinkImage(file){
-  // riduce la foto (max 1600 px) per inviarla più velocemente
   const url = await readAs(file, 'readAsDataURL');
   const img = new Image(); await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
   const k = Math.min(1, 1600 / Math.max(img.width, img.height));
@@ -270,7 +674,7 @@ async function pickFile(file){
       const url = await shrinkImage(file);
       attachment = { mime:'image/jpeg', data:url.split(',')[1], name:file.name || 'foto', thumb:url };
     }
-    showAttachment();
+    showAttachment(); $('txt').focus();
   }catch(e){ add('Non riesco ad aprire questo file.', 'sys'); }
 }
 function showAttachment(){
@@ -278,40 +682,45 @@ function showAttachment(){
   if (!attachment){ box.hidden = true; return; }
   box.hidden = false;
   if (attachment.thumb){ const i = new Image(); i.src = attachment.thumb; i.alt = ''; box.appendChild(i); }
-  const t = document.createElement('span'); t.textContent = (attachment.thumb ? '📷 ' : '📄 ') + attachment.name + ' — scrivi o chiedi cosa vuoi sapere'; box.appendChild(t);
+  const t = document.createElement('span'); t.textContent = (attachment.thumb ? '📷 ' : '📄 ') + attachment.name + ' — chiedi cosa vuoi sapere'; box.appendChild(t);
   const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label','Rimuovi allegato');
   x.addEventListener('click', () => { attachment = null; showAttachment(); }); box.appendChild(x);
 }
-// le foto restano in memoria solo per gli ultimi scambi e non vengono salvate
 function stripFiles(list, keep, drop){
   return list.map((m, i) => i >= list.length - keep ? m :
     { role:m.role, parts:(m.parts||[]).flatMap(p => p.inlineData ? (drop ? [] : [{ text:'[allegato non più disponibile] ' }]) : [p]) });
 }
 
 /* ---------- NOTIZIE ---------- */
+async function ansa(){
+  const d = await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.ansa.it/sito/ansait_rss.xml'))).json();
+  const items = (d.items||[]).slice(0,8);
+  if (!items.length) throw new Error('vuoto');
+  setSvc('ansa', 'ok', 'Aggiornato ' + new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));
+  headlines = items.map(i => ({ title:i.title, link:i.link })); renderFeed();
+  return items.map(i => i.title);
+}
 async function news(topic){
   const oggi = new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
   const q = `Elenca le 5 notizie più importanti di oggi, ${oggi}` + (topic ? ` su: ${topic}` : (cfg.city ? `, tra ${cfg.city}, la sua nazione e il mondo` : ' in Italia e nel mondo')) + `. In italiano, una frase per notizia, con la fonte tra parentesi.`;
-  // 1) Ricerca Google tramite Gemini (gratuita entro i limiti giornalieri)
   try{
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model || 'gemini-flash-latest'}:generateContent?key=${encodeURIComponent(cfg.key)}`;
     const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ contents:[{ role:'user', parts:[{ text:q }] }], tools:[{ google_search:{} }] }) });
     const d = await res.json();
     const t = (d.candidates?.[0]?.content?.parts||[]).map(p => p.text||'').join('').trim();
-    if (res.ok && t) return { fonte:'Ricerca Google', notizie:t };
-  }catch(e){}
-  // 2) Riserva: titoli ANSA via RSS
-  try{
-    const d = await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.ansa.it/sito/ansait_rss.xml'))).json();
-    return { fonte:'ANSA', titoli:(d.items||[]).slice(0,6).map(i => i.title) };
-  }catch(e){ return {errore:'notizie non disponibili ora'}; }
+    if (res.ok && t){ setSvc('google', 'ok', 'Funzionante'); return { fonte:'Ricerca Google', notizie:t }; }
+    setSvc('google', 'warn', res.status === 429 ? 'Limite di oggi raggiunto' : 'Non disponibile');
+  }catch(e){ setSvc('google', 'warn', 'Non disponibile'); }
+  try{ return { fonte:'ANSA', titoli: await ansa() }; }
+  catch(e){ setSvc('ansa', 'bad', 'Non raggiungibile'); return {errore:'notizie non disponibili ora'}; }
 }
 
 /* ---------- PROMEMORIA ---------- */
-let reminders = store.get('reminders', []);
-function saveRem(){ store.set('reminders', reminders); }
+let reminders = store.get('reminders', []), timers = [];
+function saveRem(){ store.set('reminders', reminders); renderTimeline(); renderOv(); renderMem(); if ($('v-tasks').classList.contains('on')) renderRemList(); }
 function fmt(d){ return d.toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}); }
+function hm(t){ return new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }
 function pad(n){ return String(n).padStart(2,'0'); }
 function icsDate(d){ return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z'; }
 function icsLink(r){
@@ -320,6 +729,12 @@ function icsLink(r){
     'DTSTART:'+icsDate(d),'DTEND:'+icsDate(e),'SUMMARY:'+r.testo.replace(/[,;\\]/g,' '),
     'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+r.testo.replace(/[,;\\]/g,' '),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+function addReminder(testo, d){
+  const r = { id: Date.now() % 100000, testo, quando: d.getTime(), fatto:false };
+  reminders.push(r); saveRem(); reminderCard(r);
+  event('Salvato: ' + testo, d.toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}), 'NUOVO', 'vio', 'bell');
+  return r;
 }
 function reminderCard(r){
   const d = document.createElement('div'); d.className = 'msg sys';
@@ -336,21 +751,26 @@ function checkReminders(){
       add('⏰ Promemoria: ' + r.testo, 'sys'); speak(cfg.name + ', le ricordo: ' + r.testo);
     }
   }
-  // tiene solo i promemoria completati degli ultimi 7 giorni
   const len = reminders.length; reminders = reminders.filter(r => !r.fatto || now - r.quando < 7*864e5);
   if (changed || reminders.length !== len) saveRem();
 }
+function renderRemList(){
+  const list = [...reminders].sort((a,b) => (a.fatto - b.fatto) || (a.quando - b.quando));
+  $('rl').innerHTML = list.length ? list.map(r => `
+    <div class="ri ${r.fatto ? 'done' : ''}">
+      ${icon('bell', r.fatto ? '' : 'vio')}
+      <div><b>${esc(r.testo)}</b><small>${esc(fmt(new Date(r.quando)))}${r.fatto ? ' · fatto' : ''}</small></div>
+      ${r.fatto ? '' : `<a href="${icsLink(r)}" target="_blank">📅 Calendario</a>`}
+      <button data-del="${r.id}">Elimina</button>
+    </div>`).join('') : '<p class="empty">Nessun promemoria. Aggiungine uno qui sopra oppure di\' a Jarvis: "Ricordami domani alle 9 di…".</p>';
+}
 
-/* ---------- BRIEFING MATTUTINO ---------- */
+/* ---------- BRIEFING ---------- */
 const BRIEF = 'Fammi il briefing del giorno: saluto adatto all\'ora, data, meteo di oggi nella mia città, i miei promemoria di oggi e le 3 notizie principali. Tono da maggiordomo, massimo 8 frasi.';
 function briefingOffer(){
   const today = new Date().toDateString(), h = new Date().getHours();
   if (store.get('lastBrief','') === today || h < 5 || h >= 12) return;
-  const d = document.createElement('div'); d.className = 'msg sys';
-  d.append('☀︎ Buongiorno! Vuoi il briefing di oggi?', document.createElement('br'));
-  const b = document.createElement('button'); b.textContent = 'Ascolta il briefing';
-  b.addEventListener('click', () => { d.remove(); briefing(); });
-  d.appendChild(b); log.appendChild(d); log.scrollTop = log.scrollHeight;
+  event('Buongiorno! Il briefing di oggi è pronto', 'Tocca Briefing in basso a destra', 'OGGI', 'warn', 'sun');
 }
 function briefing(){ store.set('lastBrief', new Date().toDateString()); ask(BRIEF, '☀︎ Briefing del giorno'); }
 
@@ -375,14 +795,16 @@ function systemPrompt(){
 
 async function callGemini(contents, model){
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+  const t0 = performance.now();
   const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ systemInstruction:{ parts:[{ text: systemPrompt() }] }, contents, tools }) });
   const data = await res.json().catch(() => ({}));
+  lastLatency = Math.round(performance.now() - t0); bumpStats();
   if (!res.ok){ const err = new Error(data.error?.message || ('Errore ' + res.status)); err.status = res.status; throw err; }
+  setSvc('gemini', 'ok', model);
   return data;
 }
 
-// Se il modello scelto non esiste più, ne trova uno "flash" disponibile
 async function findModel(){
   const r = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(cfg.key))).json();
   const ok = (r.models||[]).filter(m => (m.supportedGenerationMethods||[]).includes('generateContent') && /flash/.test(m.name) && !/image|tts|audio|live|lite|exp|preview/.test(m.name));
@@ -394,13 +816,15 @@ let busy = false;
 async function ask(text, label){
   unlock();
   if (busy) return;
-  if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni ⚙︎.', 'sys'); $('dlg').showModal(); return; }
+  if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni.', 'sys'); openSettings(); return; }
   const file = attachment; attachment = null; showAttachment();
   if (file && !text) text = file.mime === 'application/pdf' ? 'Riassumi questo documento.' : 'Cosa vedi in questa foto?';
   busy = true; toPronounce = []; setStatus('Elaboro…', 'think');
-  const shown = (file ? (file.thumb ? '📷 ' : '📄 ' + file.name + '\n') : '') + (label || text);
-  add(shown, 'me');
-  if (file && file.thumb){ const m = log.lastChild, i = new Image(); i.src = file.thumb; i.alt = 'Foto inviata'; m.textContent = label || text; m.prepend(i); }
+  const d = add((file && !file.thumb ? '📄 ' + file.name + '\n' : '') + (label || text), 'me');
+  if (file){
+    running.add('vis'); renderMods(); stats.photos++; store.set('stats', stats);
+    if (file.thumb){ const i = new Image(); i.src = file.thumb; i.alt = 'Foto inviata'; d.prepend(i); }
+  }
   const userParts = file ? [{ inlineData:{ mimeType:file.mime, data:file.data } }, { text }] : [{ text }];
   const contents = [...stripFiles(history.slice(-20), 6), { role:'user', parts:userParts }];
   try{
@@ -418,49 +842,278 @@ async function ask(text, label){
       contents.push(msg);
       const calls = (msg.parts||[]).filter(p => p.functionCall);
       if (!calls.length) break;
-      setStatus('Uso gli strumenti…', 'think');
+      setStatus('Uso i moduli…', 'think');
       const responses = [];
       for (const c of calls) responses.push({ functionResponse:{ name:c.functionCall.name, response:{ risultato: await runTool(c.functionCall.name, c.functionCall.args||{}) } } });
       contents.push({ role:'user', parts: responses });
     }
     const last = contents[contents.length-1];
     const answer = (last.parts||[]).map(p => p.text || '').join('').trim() || 'Fatto.';
-    add(answer, 'ai'); speak(answer);
+    add(answer, 'ai'); setStatus('In attesa'); speak(answer);
     for (const t of toPronounce) speak(t.testo, t.lingua, true);
     const savedUser = file ? [{ inlineData:{ mimeType:file.mime, data:file.data } }, { text: (file.thumb ? '📷 ' : '📄 ' + file.name + ' · ') + (label || text) }] : [{ text: label || text }];
     history = [...history, { role:'user', parts:savedUser }, { role:'model', parts:[{ text: answer }] }].slice(-40);
     store.set('history', stripFiles(history, 0, true));
   }catch(e){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
-    add(m, 'sys');
-  }finally{ busy = false; setStatus('In attesa'); }
+    setSvc('gemini', e.status === 429 ? 'warn' : 'bad', e.status === 429 ? 'Limite raggiunto' : 'Errore');
+    add(m, 'sys'); setStatus('In attesa');
+  }finally{
+    busy = false; if (coreMode === 'think') setStatus('In attesa');
+    running.delete('vis'); renderMods(); renderMon(); renderMem(); renderOv();
+  }
+}
+
+/* ---------- PANNELLI DEL COMMAND CENTER ---------- */
+function renderOv(){
+  const online = navigator.onLine;
+  const open = reminders.filter(r => !r.fatto).length;
+  const rows = [
+    ['core', 'Cervello Gemini', cfg.key ? (svc.gemini.st === 'bad' ? 'Errore' : svc.gemini.st === 'warn' ? 'Limite raggiunto' : 'Attivo') : 'Chiave mancante', cfg.key ? stCls[svc.gemini.st === 'idle' ? 'ok' : svc.gemini.st] : 'bad'],
+    ['db', 'Memoria', history.length + ' messaggi', 'info'],
+    ['mic', 'Voce', (svc.voce.st === 'bad' ? 'Non disponibile' : 'Online') + (SR ? ' · microfono' : ''), svc.voce.st === 'bad' ? 'bad' : 'ok'],
+    ['bolt', 'Moduli', running.size ? running.size + ' in uso' : MODS.length + ' pronti', 'vio'],
+    ['bell', 'Promemoria', open + ' attivi', 'warn'],
+    ['shield', 'Sistema', online ? (cfg.key ? 'Ottimale' : 'Configurazione') : 'Offline', online ? (cfg.key ? 'ok' : 'warn') : 'bad']
+  ];
+  $('ov').innerHTML = rows.map(r => `<div>${icon(r[0])}<span><b>${r[1]}</b><small class="${r[3]}">${esc(r[2])}</small></span></div>`).join('');
+  const st = !online ? ['bad','OFFLINE'] : !cfg.key ? ['warn','DA CONFIGURARE'] : svc.gemini.st === 'bad' ? ['bad','ERRORE'] : svc.gemini.st === 'warn' ? ['warn','LIMITATO'] : ['ok','OTTIMALE'];
+  $('sysState').className = st[0]; $('sysState').lastChild.textContent = st[1];
+  $('bNet').textContent = online ? 'Online' : 'Offline';
+  $('nTask').textContent = open || '';
+}
+function renderFeed(){
+  const now = Date.now(), items = [];
+  const endDay = new Date(); endDay.setHours(23,59,59,999);
+  for (const r of reminders.filter(r => r.fatto && now - r.quando < 3*3600e3)) items.push({ ic:'warn', cls:'bad', tag:'SCADUTO', title:r.testo, sub:'Promemoria delle ' + hm(r.quando) });
+  for (const r of reminders.filter(r => !r.fatto && r.quando <= endDay.getTime())) items.push({ ic:'bell', cls:'vio', tag:'OGGI', title:r.testo, sub:'Alle ' + hm(r.quando) });
+  for (const e of events) items.push(e);
+  if (weatherNow) items.push({ ic:'cloud', cls:'info', tag:'METEO', title: `${weatherNow.ora.temperatura}, ${weatherNow.ora.cielo}`, sub: weatherNow.luogo });
+  for (const h of headlines) items.push({ ic:'news', cls:'warn', tag:'NEWS', title:h.title, sub:'ANSA', link:h.link });
+  $('feed').innerHTML = items.slice(0, 6).map(i => {
+    const inner = `${icon(i.ic, i.cls)}<div><b>${esc(i.title)}</b><small class="${i.cls}">${esc(i.sub)}</small></div><span class="tag ${i.cls}">${i.tag}</span>`;
+    return i.link ? `<a class="fi" href="${esc(i.link)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="fi">${inner}</div>`;
+  }).join('') || '<p class="empty">Nessun evento per ora.</p>';
+}
+function renderMods(){
+  renderOv();
+  $('mods').innerHTML = MODS.map(m => {
+    const on = running.has(m.id), uses = m.tools.reduce((s,t) => s + (stats.tools[t]||0), 0) + (m.id === 'vis' ? stats.photos : 0);
+    return `<button class="mod ${on ? 'run' : ''} ${m.cls}" data-mod="${m.id}">
+      <span class="ic">${icon(m.icon)}</span>
+      <span><b style="color:var(--ink)">${m.name}</b><small>${on ? '<i class="dot"></i> In uso' : '<i class="dot" style="opacity:.5"></i> Pronto'} · ${uses}</small></span>
+      <span class="bars">${'<i></i>'.repeat(6).replace(/<i><\/i>/g, (x, k) => `<i style="--h:${8 + (k*7)%14}px;animation-delay:-${(k%5)/10}s"></i>`)}</span>
+    </button>`;
+  }).join('');
+}
+function renderTimeline(){
+  const start = new Date(); start.setHours(0,0,0,0);
+  const end = new Date(); end.setHours(23,59,59,999);
+  const now = Date.now();
+  const list = [...reminders.filter(r => r.quando >= start && r.quando <= end), ...timers].sort((a,b) => a.quando - b.quando);
+  $('tlCount').textContent = list.length ? list.length + ' oggi' : '';
+  $('tl').innerHTML = list.length ? list.slice(0, 6).map(r => {
+    const done = r.fatto || r.quando <= now, mins = Math.round((r.quando - now) / 60000);
+    const left = done ? 'Fatto' : mins < 60 ? `tra ${mins} min` : `tra ${Math.floor(mins/60)} h ${mins%60} m`;
+    return `<div class="${done ? 'done' : ''}"><time>${hm(r.quando)}</time><i class="dot ${done ? 'ok' : 'info'}"></i><b>${esc(r.testo)}</b><small>${left}</small></div>`;
+  }).join('') : `<p class="empty">Nessun impegno oggi.</p><button class="btn" data-fill="Ricordami oggi alle " style="margin-top:6px">${icon('bell','vio')}Aggiungi un promemoria</button>`;
+}
+const QC = [
+  ['sun', 'Briefing del giorno', 'brief'],
+  ['bell', 'Nuovo promemoria', 'fill:Ricordami '],
+  ['cam', 'Foto o documento', 'photo'],
+  ['news', 'Notizie di oggi', 'ask:Quali sono le notizie principali di oggi?'],
+  ['pen', 'Scrivi un’email', 'fill:Scrivi un’email per '],
+  ['lang', 'Traduci una frase', 'fill:Traduci in inglese: ']
+];
+function renderQuick(){ $('qc').innerHTML = QC.map(q => `<button data-q="${esc(q[2])}">${icon(q[0])}${q[1]}</button>`).join(''); }
+function gauge(pct, val, label, color){
+  const C = 2 * Math.PI * 42, off = C * (1 - Math.max(0, Math.min(1, pct)));
+  return `<div><div class="gauge"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="fg" cx="50" cy="50" r="42" stroke-dasharray="${C}" stroke-dashoffset="${off}" style="stroke:${color||'var(--cyan)'}"/></svg><div><b>${val}</b></div></div><p>${label}</p></div>`;
+}
+let storagePct = null;
+function renderMon(){
+  const today = stats.day === new Date().toDateString() ? stats.today : 0;
+  $('gauges').innerHTML =
+    gauge(history.length / 40, history.length + '/40', 'Memoria chat') +
+    gauge(today / 100, today, 'Richieste oggi', 'var(--violet)') +
+    (lastLatency ? gauge(1 - Math.min(lastLatency, 6000) / 6000, (lastLatency/1000).toFixed(1) + 's', 'Tempo risposta', 'var(--ok)')
+                 : gauge(storagePct ?? 0, storagePct == null ? '—' : (storagePct*100).toFixed(1) + '%', 'Spazio usato', 'var(--ok)'));
+}
+function renderMem(){
+  const open = reminders.filter(r => !r.fatto).length, used = Object.values(stats.tools).reduce((a,b) => a+b, 0);
+  $('memStats').innerHTML = `<dt>Messaggi</dt><dd>${history.length}</dd><dt>Promemoria</dt><dd>${open}</dd><dt>Moduli usati</dt><dd>${used}</dd><dt>Foto lette</dt><dd>${stats.photos}</dd>`;
+  drawStars();
+}
+function renderSvc(){
+  if (!$('svc')) return;
+  const list = Object.values(svc);
+  $('svc').innerHTML = list.map(s => `<div>${icon(s.icon, stCls[s.st])}<span><b>${s.name}</b><small class="${stCls[s.st]}">${esc(s.note || (s.st === 'ok' ? 'Collegato' : 'Pronto'))}</small></span></div>`).join('');
+  $('svcCount').textContent = list.filter(s => s.st === 'ok').length + ' attivi';
+}
+
+/* ---------- COSTELLAZIONE DELLA MEMORIA ---------- */
+function drawStars(){
+  const c = $('stars'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  const dpr = window.devicePixelRatio || 1; c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const n = Math.max(6, Math.min(40, history.length)); let seed = 7;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const pts = Array.from({length:n}, (_, i) => [10 + (i / (n-1)) * (w - 20), h/2 + (rnd() - .5) * (h - 24)]);
+  g.strokeStyle = '#38d6ff66'; g.lineWidth = 1; g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+  pts.forEach((p, i) => {
+    const real = i >= n - history.length;
+    g.fillStyle = real ? '#bff3ff' : '#38d6ff44'; g.shadowColor = '#38d6ff'; g.shadowBlur = real ? 8 : 0;
+    g.beginPath(); g.arc(p[0], p[1], real ? 2.6 : 1.6, 0, 7); g.fill();
+  });
+  g.shadowBlur = 0;
+}
+
+/* ---------- NUCLEO OLOGRAFICO ---------- */
+const sph = $('sphere'), sg = sph.getContext('2d');
+let SW = 0, SH = 0, rot = 0, tPrev = 0;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stars3d = Array.from({length:150}, () => { const u = Math.random()*2-1, a = Math.random()*Math.PI*2, s = Math.sqrt(1-u*u); return [s*Math.cos(a), u, s*Math.sin(a)]; });
+function sizeSphere(){ const dpr = window.devicePixelRatio || 1; SW = sph.clientWidth; SH = sph.clientHeight; sph.width = SW*dpr; sph.height = SH*dpr; sg.setTransform(dpr,0,0,dpr,0,0); }
+const sphereObs = new ResizeObserver(() => { sizeSphere(); drawStars(); });
+sphereObs.observe(sph); sphereObs.observe($('stars'));
+function frame(t){
+  const dt = Math.min(50, t - tPrev); tPrev = t;
+  const speed = { idle:.00025, listen:.0005, think:.0022, speak:.0006 }[coreMode] || .00025;
+  rot += dt * speed;
+  const w = SW, h = SH; if (!w){ requestAnimationFrame(frame); return; }
+  const cx = w/2, cy = h*0.44;
+  let R = Math.min(w*0.34, h*0.36);
+  if (coreMode === 'listen') R *= 1 + 0.035*Math.sin(t/120);
+  if (coreMode === 'speak') R *= 1 + 0.025*Math.sin(t/70)*Math.sin(t/190);
+  const tilt = 0.38, ca = Math.cos(rot), sa = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const P = (x, y, z) => { const x1 = x*ca + z*sa, z1 = -x*sa + z*ca; const y2 = y*ct - z1*st, z2 = y*st + z1*ct; return [cx + x1*R, cy + y2*R, z2]; };
+  sg.clearRect(0, 0, w, h);
+  // alone
+  const glow = sg.createRadialGradient(cx, cy, R*0.1, cx, cy, R*1.5);
+  glow.addColorStop(0, coreMode === 'think' ? '#7fe8ff55' : '#38d6ff40'); glow.addColorStop(0.55, '#0b5a8a22'); glow.addColorStop(1, 'transparent');
+  sg.fillStyle = glow; sg.beginPath(); sg.arc(cx, cy, R*1.5, 0, 7); sg.fill();
+  // piattaforma
+  for (let k = 0; k < 4; k++){
+    sg.strokeStyle = `rgba(56,214,255,${0.35 - k*0.07})`; sg.lineWidth = 1;
+    sg.beginPath(); sg.ellipse(cx, cy + R*1.12 + k*7, R*(0.75 + k*0.18), R*(0.12 + k*0.03), 0, 0, 7); sg.stroke();
+  }
+  // griglia del globo
+  const line = pts => { for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i]; const z = (a[2]+b[2])/2; sg.strokeStyle = `rgba(127,232,255,${z > 0 ? 0.55 : 0.12})`; sg.beginPath(); sg.moveTo(a[0], a[1]); sg.lineTo(b[0], b[1]); sg.stroke(); } };
+  sg.lineWidth = 0.9;
+  for (let lat = -75; lat <= 75; lat += 15){ const y = Math.sin(lat*Math.PI/180), r = Math.cos(lat*Math.PI/180); const pts = []; for (let i = 0; i <= 48; i++){ const a = i/48*Math.PI*2; pts.push(P(r*Math.cos(a), y, r*Math.sin(a))); } line(pts); }
+  for (let lon = 0; lon < 180; lon += 15){ const a = lon*Math.PI/180, pts = []; for (let i = 0; i <= 48; i++){ const b = i/48*Math.PI*2; pts.push(P(Math.cos(b)*Math.cos(a), Math.sin(b), Math.cos(b)*Math.sin(a))); } line(pts); }
+  // punti luminosi
+  for (const s of stars3d){ const p = P(s[0]*1.01, s[1]*1.01, s[2]*1.01); if (p[2] < -0.1) continue; sg.fillStyle = `rgba(200,248,255,${0.35 + p[2]*0.6})`; sg.beginPath(); sg.arc(p[0], p[1], 1 + p[2]*1.4, 0, 7); sg.fill(); }
+  // orbite
+  [[1.45, 0.32, -0.28, 1], [1.3, 0.24, 0.32, -1.4]].forEach(([rx, ry, ang, sp]) => {
+    sg.save(); sg.translate(cx, cy); sg.rotate(ang);
+    sg.strokeStyle = 'rgba(56,214,255,0.45)'; sg.lineWidth = 1.2; sg.beginPath(); sg.ellipse(0, 0, R*rx, R*ry, 0, 0, 7); sg.stroke();
+    const a = rot*6*sp; sg.fillStyle = '#dffaff'; sg.shadowColor = '#38d6ff'; sg.shadowBlur = 14;
+    sg.beginPath(); sg.arc(Math.cos(a)*R*rx, Math.sin(a)*R*ry, 3.2, 0, 7); sg.fill(); sg.shadowBlur = 0; sg.restore();
+  });
+  // anello esterno
+  sg.strokeStyle = coreMode === 'listen' ? 'rgba(255,179,71,0.8)' : 'rgba(127,232,255,0.65)'; sg.lineWidth = 1.5;
+  sg.beginPath(); sg.arc(cx, cy, R*1.02, 0, 7); sg.stroke();
+  if (reduce) setTimeout(() => requestAnimationFrame(frame), 1000); else requestAnimationFrame(frame);
+}
+
+/* ---------- OROLOGIO, METEO, NOTIZIE ---------- */
+function tick(){
+  const d = new Date();
+  $('clock').textContent = d.toLocaleTimeString('it-IT');
+  $('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+async function refreshWeather(){
+  $('bCity').textContent = cfg.city || 'Imposta la città';
+  if (!cfg.city) return;
+  try{ weatherNow = await weather(cfg.city); $('bWx').textContent = weatherNow.ora.temperatura + ' ' + weatherNow.ora.cielo; renderFeed(); }
+  catch(e){ setSvc('meteo','bad','Non raggiungibile'); }
+}
+async function refreshNews(){ try{ await ansa(); }catch(e){ setSvc('ansa','warn','Non raggiungibile'); } }
+
+/* ---------- IMPOSTAZIONI ---------- */
+function openSettings(){
+  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model;
+  document.body.classList.remove('menu'); $('dlg').showModal();
+}
+function applyCfg(){
+  $('opName').textContent = cfg.name; $('opInit').textContent = (cfg.name || 'S')[0].toUpperCase();
+  $('voiceBtn').innerHTML = icon(cfg.voice ? 'vol' : 'mute');
+  $('bCity').textContent = cfg.city || 'Imposta la città';
 }
 
 /* ---------- EVENTI ---------- */
+function fill(t){ $('txt').value = t; $('txt').focus(); }
+function doAct(a){
+  unlock();
+  if (a === 'brief') briefing();
+  else if (a === 'photo') $('file').click();
+  else if (a === 'settings') openSettings();
+  else if (a.startsWith('fill:')) fill(a.slice(5));
+  else if (a.startsWith('ask:')) ask(a.slice(4));
+}
 $('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t || attachment){ $('txt').value = ''; ask(t); } });
 $('mic').addEventListener('click', listen);
+$('micBig').addEventListener('click', listen);
+sph.addEventListener('click', listen);
 $('clip').addEventListener('click', () => { unlock(); $('file').click(); });
 $('file').addEventListener('change', e => { pickFile(e.target.files[0]); e.target.value = ''; });
-$('briefBtn').addEventListener('click', () => { unlock(); briefing(); });
-core.addEventListener('click', listen);
-$('voiceBtn').textContent = cfg.voice ? '🔊' : '🔇';
-$('voiceBtn').addEventListener('click', () => { cfg.voice = !cfg.voice; store.set('cfg', cfg); $('voiceBtn').textContent = cfg.voice ? '🔊' : '🔇'; if (!cfg.voice) speechSynthesis.cancel(); });
-$('setBtn').addEventListener('click', () => {
-  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model;
-  $('dlg').showModal();
+$('briefBtn').addEventListener('click', () => doAct('brief'));
+$('menuBtn').addEventListener('click', () => document.body.classList.toggle('menu'));
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => b.dataset.view ? go(b.dataset.view) : doAct(b.dataset.act)));
+$('qc').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) doAct(b.dataset.q); });
+$('mods').addEventListener('click', e => {
+  const b = e.target.closest('[data-mod]'); if (!b) return;
+  const m = MODS.find(x => x.id === b.dataset.mod);
+  if (m.id === 'vis') doAct('photo'); else fill(m.ex);
 });
+$('tl').addEventListener('click', e => { const b = e.target.closest('[data-fill]'); if (b) fill(b.dataset.fill); });
+$('rl').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  reminders = reminders.filter(r => r.id !== Number(b.dataset.del)); saveRem(); renderRemList();
+});
+$('remForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('remText').value.trim(), w = $('remWhen').value;
+  if (!t || !w) return;
+  const d = new Date(w); if (isNaN(d)) return;
+  addReminder(t, d); $('remText').value = ''; $('remWhen').value = ''; renderRemList();
+});
+$('q').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  if (q) go('chat');
+  let n = 0;
+  log.querySelectorAll('.msg').forEach(m => { const hit = !q || m.textContent.toLowerCase().includes(q); m.classList.toggle('hide', !hit); if (hit && q) n++; });
+  $('qInfo').textContent = q ? n + ' risultati per “' + e.target.value.trim() + '”' : '';
+});
+$('voiceBtn').addEventListener('click', () => { cfg.voice = !cfg.voice; store.set('cfg', cfg); applyCfg(); if (!cfg.voice) speechSynthesis.cancel(); });
+$('setBtn').addEventListener('click', openSettings);
 $('saveBtn').addEventListener('click', () => {
+  const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
   cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
-  store.set('cfg', cfg); $('dlg').close(); add('Impostazioni salvate.', 'sys');
+  store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
+  event('Impostazioni salvate', 'Configurazione aggiornata', 'OK', 'ok', 'gear');
+  if (cityChanged) refreshWeather();
 });
-$('clearBtn').addEventListener('click', () => { history = []; store.set('history', history); showHistory(); $('dlg').close(); });
+$('clearBtn').addEventListener('click', () => { history = []; store.set('history', history); showHistory(); $('dlg').close(); renderOv(); renderMon(); renderMem(); });
+addEventListener('online', renderOv); addEventListener('offline', renderOv);
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); } });
 
-showHistory();
-checkReminders(); setInterval(checkReminders, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+/* ---------- AVVIO ---------- */
+applyCfg(); showHistory(); setStatus('In attesa');
+renderOv(); renderMods(); renderQuick(); renderTimeline(); renderSvc(); renderMon(); renderMem(); renderFeed();
+navigator.storage?.estimate?.().then(e => { storagePct = e.quota ? e.usage / e.quota : 0; renderMon(); }).catch(() => {});
+$('wave1').innerHTML = Array.from({length:24}, (_, k) => `<i style="--h:${6 + Math.round(Math.abs(Math.sin(k*1.7))*24)}px;animation-delay:-${(k%7)/10}s"></i>`).join('');
+tick(); setInterval(tick, 1000);
+checkReminders(); setInterval(() => { checkReminders(); renderTimeline(); }, 20000);
+refreshWeather(); setInterval(refreshWeather, 30*60000);
+refreshNews(); setInterval(refreshNews, 20*60000);
 briefingOffer();
-if (!cfg.key) setTimeout(() => $('dlg').showModal(), 400);
+requestAnimationFrame(frame);
+if (!cfg.key) setTimeout(openSettings, 500);
 }
 </script>
 </body>
