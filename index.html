@@ -467,7 +467,7 @@ main{grid-column:1;padding:10px 10px 0!important}
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.14.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.15.0 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div class="sub" id="sub"></div>
           </div>
@@ -1463,17 +1463,29 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const unit = () => { const u = rnd(-1, 1), a = rnd(0, Math.PI * 2), s = Math.sqrt(1 - u*u); return [s*Math.cos(a), u, s*Math.sin(a)]; };
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+// gusci di particelle (volume), ognuno ruota su un asse diverso
+const shells = [
+  { r: 1.00, n: 900, sp:  1.0, tx: .32 },
+  { r: .78,  n: 520, sp: -1.5, tx: -.6 },
+  { r: .52,  n: 300, sp:  2.3, tx: 1.1 },
+  { r: .30,  n: 160, sp: -3.2, tx: .2 }
+].map(S => ({ ...S, pts: Array.from({length: S.n}, () => { const p = unit(), j = S.r * rnd(.94, 1.04); return [p[0]*j, p[1]*j, p[2]*j, rnd(.4, 1), rnd(0, 6.3)]; }) }));
 // archi frammentati: cerchi 3D su assi casuali, a pezzi
-const arcs = Array.from({length: 34}, () => {
+const arcs = Array.from({length: 46}, () => {
   const ax = unit(), u = norm(cross(ax, Math.abs(ax[1]) < .9 ? [0,1,0] : [1,0,0])), v = cross(ax, u);
-  const r = rnd(.55, 1.12), off = Math.sqrt(Math.max(0, 1.2 - r*r)) * rnd(-.35, .35);
-  return { ax, u, v, r, off, a0: rnd(0, 6.3), len: rnd(.35, 1.7), w: rnd(.8, 2.6), sp: rnd(-.6, .6), gap: Math.random() < .5 };
+  const r = rnd(.5, 1.16), off = Math.sqrt(Math.max(0, 1.25 - r*r)) * rnd(-.3, .3);
+  return { ax, u, v, r, off, a0: rnd(0, 6.3), len: rnd(.3, 1.9), w: rnd(.5, 2.2), sp: rnd(-.7, .7), gap: Math.random() < .55 };
 });
-// frammenti di circuito sulla superficie
-const chips = Array.from({length: 320}, () => { const p = unit(), r = rnd(.78, 1.02); return { p: [p[0]*r, p[1]*r, p[2]*r], d: rnd(.03, .12) * (Math.random() < .5 ? 1 : -1), s: rnd(1, 3.2), f: rnd(0, 6.3) }; });
+// tracce di circuito: segmenti a gomito lungo paralleli e meridiani
+const traces = Array.from({length: 140}, () => {
+  const r = rnd(.8, 1.0); let lat = rnd(-1.3, 1.3), lon = rnd(0, 6.3); const pts = [[lat, lon]];
+  for (let k = 0, n = 2 + (Math.random()*3|0); k < n; k++){ if (k % 2) lat += rnd(-.18, .18); else lon += rnd(-.35, .35); pts.push([lat, lon]); }
+  return { r, pts, f: rnd(0, 6.3), w: rnd(.6, 1.6) };
+});
 // scie che escono dal nucleo
-const rays = Array.from({length: 60}, () => ({ p: unit(), l: rnd(.08, .35), o: rnd(1.02, 1.2), f: rnd(0, 6.3) }));
-const PAL = { blu: { c: '56,214,255', h: '210,250,255', d: '20,110,170' }, oro: { c: '255,170,50', h: '255,238,190', d: '150,80,10' } };
+const rays = Array.from({length: 80}, () => ({ p: unit(), l: rnd(.06, .32), o: rnd(1.02, 1.22), f: rnd(0, 6.3) }));
+const PAL = { blu: { c: '56,214,255', h: '210,250,255', d: '20,110,170' }, oro: { c: '255,165,45', h: '255,236,185', d: '150,75,8' } };
+const bloomA = document.createElement('canvas'), bA = bloomA.getContext('2d'), bloomB = document.createElement('canvas'), bB = bloomB.getContext('2d');
 function sizeSphere(){ const dpr = Math.min(2, window.devicePixelRatio || 1); SW = sph.clientWidth; SH = sph.clientHeight; sph.width = SW*dpr; sph.height = SH*dpr; sg.setTransform(dpr,0,0,dpr,0,0); }
 const sphereObs = new ResizeObserver(() => { sizeSphere(); drawStars(); });
 sphereObs.observe(sph); sphereObs.observe($('stars'));
@@ -1494,45 +1506,79 @@ function frame(t){
   const P = (x, y, z) => { const x1 = x*ca + z*sa, z1 = -x*sa + z*ca; const y2 = y*ct - z1*st, z2 = y*st + z1*ct; return [cx + x1*R, cy + y2*R, z2]; };
   sg.clearRect(0, 0, w, h);
   sg.globalCompositeOperation = 'lighter';
-  // bagliore
-  let g = sg.createRadialGradient(cx, cy, 0, cx, cy, R*1.7);
-  g.addColorStop(0, H(.5)); g.addColorStop(.12, C(.35)); g.addColorStop(.45, `rgba(${pal.d},.16)`); g.addColorStop(1, 'transparent');
-  sg.fillStyle = g; sg.beginPath(); sg.arc(cx, cy, R*1.7, 0, 7); sg.fill();
+  // bagliore di fondo
+  let g = sg.createRadialGradient(cx, cy, 0, cx, cy, R*1.8);
+  g.addColorStop(0, H(.55)); g.addColorStop(.1, C(.4)); g.addColorStop(.4, `rgba(${pal.d},.18)`); g.addColorStop(1, 'transparent');
+  sg.fillStyle = g; sg.beginPath(); sg.arc(cx, cy, R*1.8, 0, 7); sg.fill();
+  // fascia di scansione che scende sulla sfera
+  const scanY = ((t / 2600) % 1) * 2.4 - 1.2;
+  // gusci di particelle
+  for (const S of shells){
+    const a = rot * S.sp, c1 = Math.cos(a), s1 = Math.sin(a), c2 = Math.cos(S.tx), s2 = Math.sin(S.tx);
+    for (const q of S.pts){
+      const x1 = q[0]*c1 + q[2]*s1, z1 = -q[0]*s1 + q[2]*c1, y1 = q[1]*c2 - z1*s2, z2 = q[1]*s2 + z1*c2;
+      const p = P(x1, y1, z2), z = (p[2] + 1) / 2;
+      const scan = Math.max(0, 1 - Math.abs(y1 - scanY) * 6);
+      const al = (.08 + z*z*.7) * q[3] * (.7 + .3*Math.sin(t/300 + q[4])) + scan*.5;
+      const sz = (.6 + z*1.6) * (S.r < .5 ? .8 : 1);
+      sg.fillStyle = (z > .75 || scan > .3 ? H : C)(Math.min(1, al));
+      sg.fillRect(p[0] - sz/2, p[1] - sz/2, sz, sz);
+    }
+  }
+  // tracce di circuito
+  for (const T of traces){
+    const fl = .5 + .5*Math.sin(t/700 + T.f), glitch = Math.sin(t/90 + T.f*7) > .985 ? 1.8 : 1;
+    let prev = null;
+    for (let k = 1; k < T.pts.length; k++){
+      const [la0, lo0] = T.pts[k-1], [la1, lo1] = T.pts[k];
+      for (let i = (k === 1 ? 0 : 1); i <= 4; i++){
+        const la = la0 + (la1 - la0)*i/4, lo = lo0 + (lo1 - lo0)*i/4, cl = Math.cos(la);
+        const p = P(cl*Math.cos(lo)*T.r, Math.sin(la)*T.r, cl*Math.sin(lo)*T.r);
+        if (prev){ const z = (prev[2] + p[2] + 2) / 4; sg.strokeStyle = C(Math.min(1, (.05 + z*z*.75) * fl * glitch)); sg.lineWidth = T.w * (.5 + z*.8); sg.beginPath(); sg.moveTo(prev[0], prev[1]); sg.lineTo(p[0], p[1]); sg.stroke(); }
+        prev = p;
+      }
+    }
+    if (prev && prev[2] > 0){ sg.fillStyle = H(.6 * fl); sg.fillRect(prev[0] - 1.5, prev[1] - 1.5, 3, 3); }
+  }
   // archi frammentati
   for (const A of arcs){
-    const a0 = A.a0 + rot * A.sp * 8, n = 26;
+    const a0 = A.a0 + rot * A.sp * 8, n = 28;
     let prev = null;
     for (let i = 0; i <= n; i++){
       if (A.gap && i % 7 === 6){ prev = null; continue; }
       const a = a0 + A.len * i / n, c = Math.cos(a)*A.r, s2 = Math.sin(a)*A.r;
       const p = P(A.u[0]*c + A.v[0]*s2 + A.ax[0]*A.off, A.u[1]*c + A.v[1]*s2 + A.ax[1]*A.off, A.u[2]*c + A.v[2]*s2 + A.ax[2]*A.off);
-      if (prev){ sg.strokeStyle = C(.18 + Math.max(0, (p[2]+1)/2) * .55); sg.lineWidth = A.w * (.6 + (p[2]+1)*.35); sg.beginPath(); sg.moveTo(prev[0], prev[1]); sg.lineTo(p[0], p[1]); sg.stroke(); }
+      if (prev){ const z = (p[2] + 1)/2; sg.strokeStyle = C(.06 + z*z*.6); sg.lineWidth = A.w * (.5 + z*.9); sg.beginPath(); sg.moveTo(prev[0], prev[1]); sg.lineTo(p[0], p[1]); sg.stroke(); }
       prev = p;
     }
-  }
-  // frammenti di circuito
-  for (const k of chips){
-    const p = P(k.p[0], k.p[1], k.p[2]); const z = (p[2]+1)/2;
-    const q = P(k.p[0] + k.d, k.p[1], k.p[2] - k.d*k.p[0]);
-    const fl = .55 + .45*Math.sin(t/400 + k.f);
-    sg.strokeStyle = (z > .6 ? H : C)((.12 + z*.6) * fl); sg.lineWidth = k.s * (.4 + z*.6);
-    sg.beginPath(); sg.moveTo(p[0], p[1]); sg.lineTo(q[0], q[1]); sg.stroke();
   }
   // scie
   sg.lineWidth = 1;
   for (const r of rays){
     const fl = Math.max(0, Math.sin(t/500 + r.f)); if (fl < .2) continue;
     const a = P(r.p[0]*r.o, r.p[1]*r.o, r.p[2]*r.o), b = P(r.p[0]*(r.o + r.l), r.p[1]*(r.o + r.l), r.p[2]*(r.o + r.l));
-    sg.strokeStyle = C(.35 * fl); sg.beginPath(); sg.moveTo(a[0], a[1]); sg.lineTo(b[0], b[1]); sg.stroke();
+    sg.strokeStyle = C(.3 * fl); sg.beginPath(); sg.moveTo(a[0], a[1]); sg.lineTo(b[0], b[1]); sg.stroke();
   }
-  // cuore luminoso con anelli interni
-  g = sg.createRadialGradient(cx, cy, 0, cx, cy, R*.32);
-  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.3, H(.7)); g.addColorStop(1, 'transparent');
-  sg.fillStyle = g; sg.beginPath(); sg.arc(cx, cy, R*.32, 0, 7); sg.fill();
-  [[.2, 3, 1.5], [.3, -2, 1], [.42, 1.2, 1.2]].forEach(([rr, sp, lw], i) => {
-    sg.strokeStyle = H(.75 - i*.15); sg.lineWidth = lw;
-    for (let k = 0; k < 3; k++){ const a = rot*sp*6 + k*2.094; sg.beginPath(); sg.arc(cx, cy, R*rr, a, a + 1.5); sg.stroke(); }
+  // cuore incandescente
+  const beat = coreMode === 'speak' ? 1 + .15*Math.abs(Math.sin(t/110)) : coreMode === 'think' ? 1 + .08*Math.sin(t/60) : 1 + .04*Math.sin(t/700);
+  g = sg.createRadialGradient(cx, cy, 0, cx, cy, R*.34*beat);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,255,255,.8)'); g.addColorStop(.35, H(.45)); g.addColorStop(1, 'transparent');
+  sg.fillStyle = g; sg.beginPath(); sg.arc(cx, cy, R*.36*beat, 0, 7); sg.fill();
+  [[.16, 3.4, 1.6], [.24, -2.2, 1], [.34, 1.3, 1.3], [.44, -.8, .8]].forEach(([rr, sp, lw], i) => {
+    sg.strokeStyle = H(.8 - i*.15); sg.lineWidth = lw;
+    for (let k = 0; k < 3; k++){ const a = rot*sp*6 + k*2.094; sg.beginPath(); sg.arc(cx, cy, R*rr, a, a + 1.4 - i*.2); sg.stroke(); }
   });
+  // riflesso orizzontale della lente
+  g = sg.createLinearGradient(cx - R*1.6, 0, cx + R*1.6, 0);
+  g.addColorStop(0, 'transparent'); g.addColorStop(.5, H(.55 * beat)); g.addColorStop(1, 'transparent');
+  sg.fillStyle = g; sg.fillRect(cx - R*1.6, cy - 1, R*3.2, 2);
+  sg.save(); sg.translate(cx, cy); sg.scale(1, .08); g = sg.createRadialGradient(0, 0, 0, 0, 0, R*1.3); g.addColorStop(0, C(.35)); g.addColorStop(1, 'transparent'); sg.fillStyle = g; sg.beginPath(); sg.arc(0, 0, R*1.3, 0, 7); sg.fill(); sg.restore();
+  // bloom: la scena rimpicciolita e riallargata fa da alone morbido
+  const bw = Math.max(1, w/4|0), bh = Math.max(1, h/4|0);
+  if (bloomA.width !== bw){ bloomA.width = bw; bloomA.height = bh; bloomB.width = Math.max(1, bw/3|0); bloomB.height = Math.max(1, bh/3|0); }
+  bA.clearRect(0, 0, bw, bh); bA.drawImage(sph, 0, 0, bw, bh);
+  bB.clearRect(0, 0, bloomB.width, bloomB.height); bB.drawImage(bloomA, 0, 0, bloomB.width, bloomB.height);
+  sg.imageSmoothingEnabled = true; sg.globalAlpha = .45; sg.drawImage(bloomA, 0, 0, w, h); sg.globalAlpha = .6; sg.drawImage(bloomB, 0, 0, w, h); sg.globalAlpha = 1;
   sg.globalCompositeOperation = 'source-over';
   // anello HUD esterno
   const ring = coreMode === 'listen' ? 'rgba(255,179,71,' : `rgba(${pal.c},`, RR = R*1.26;
@@ -1731,8 +1777,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.14.0';
+const VERSION = '6.15.0';
 const CHANGELOG = [
+  ['6.15.0', 'Nucleo realistico', ['Nucleo olografico in 3D con migliaia di particelle su più strati', 'Tracce di circuito, scansione luminosa e alone morbido', 'Il cuore pulsa quando Jarvis parla']],
   ['6.14.0', 'Nucleo più grande', ['Tolta la barra laterale: Nucleo, Conversazione e Promemoria sono in alto a sinistra', 'Nucleo più grande', 'Pulsanti «Jarvis» e Conversazione nella barra in alto']],
   ['6.13.0', 'Nucleo al centro', ['Nuovo nucleo olografico a frammenti, ispirato al film', 'Ora, batteria, meteo, agenda e stato girano attorno al nucleo, senza riquadri', 'Tolti Stato voce, Panoramica, Monitor, Memoria e Servizi collegati', 'Colore del nucleo a scelta: blu o oro (Impostazioni)']],
   ['6.12.0', 'Interfaccia più pulita', ['Tolti i pannelli Flusso live, Moduli e Comandi rapidi', 'Agenda di oggi accanto al nucleo']],
