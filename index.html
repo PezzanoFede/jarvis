@@ -201,6 +201,15 @@ body.listen #mic{border-color:var(--warn);background:linear-gradient(180deg,#7a4
 #send{background:var(--cyan);color:#012;border:0}
 .brief{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:#0a1d33;font-weight:700;color:var(--ink)}
 .brief svg.i{color:var(--warn)}
+#wake{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#0b2a48ee,#030a14f7 65%)}
+#wake[hidden]{display:none}
+#wakeBtn{width:min(70vw,320px);aspect-ratio:1;border-radius:50%;border:2px solid var(--cyan);background:radial-gradient(circle,#bff3ff 0,#38d6ff 14%,#0b3550 42%,#030a14 70%);
+  box-shadow:0 0 0 14px #38d6ff14,0 0 0 30px #38d6ff0a,0 0 80px #38d6ffaa;display:grid;place-content:center;color:#e8fbff;animation:breathe 2.4s ease-in-out infinite}
+#wakeBtn b{font:700 34px var(--hud);letter-spacing:.3em;padding-left:.3em;text-shadow:0 0 18px #38d6ff}
+#wakeBtn span{font:700 12px var(--hud);letter-spacing:.2em;margin-top:10px;color:var(--cyan2)}
+@keyframes breathe{50%{box-shadow:0 0 0 20px #38d6ff1f,0 0 0 44px #38d6ff0d,0 0 120px #38d6ffdd}}
+body.boot .p-core{animation:boot 1.6s ease-out}
+@keyframes boot{0%{box-shadow:0 0 0 0 #38d6ff00}15%{box-shadow:0 0 60px 10px #38d6ffcc;filter:brightness(1.8)}100%{box-shadow:none;filter:none}}
 #att{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#0a1d33f2;border:1px solid var(--cyan);z-index:5;max-width:92vw;font-size:15px}
 #att[hidden]{display:none}
 #att img{height:56px;border-radius:8px}
@@ -344,7 +353,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v5.0.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.0.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -404,6 +413,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
 </div>
 
 <div id="att" hidden></div>
+<div id="wake" hidden><button id="wakeBtn" aria-label="Attiva Jarvis"><b>JARVIS</b><span>TOCCA PER ATTIVARE</span></button></div>
 
 <dialog id="dlg">
   <h3>IMPOSTAZIONI</h3>
@@ -452,7 +462,8 @@ const svc = {   // stato reale dei servizi, aggiornato quando vengono usati
   wiki:  { name:'Wikipedia', icon:'book', st:'idle', note:'Non ancora usata' },
   ansa:  { name:'ANSA notizie', icon:'news', st:'idle', note:'Non ancora usata' },
   voce:  { name:'Voce iPad', icon:'vol', st:'idle', note:'' },
-  mic:   { name:'Microfono', icon:'mic', st:'idle', note:'' }
+  mic:   { name:'Microfono', icon:'mic', st:'idle', note:'' },
+  short: { name:'Comando rapido iPad', icon:'bolt', st:'idle', note:'Non configurato' }
 };
 const stCls = { ok:'ok', warn:'warn', bad:'bad', idle:'info' };
 function setSvc(k, st, note){ svc[k].st = st; if (note !== undefined) svc[k].note = note; renderSvc(); renderOv(); }
@@ -605,6 +616,7 @@ function relisten(tries = 0){
   setTimeout(() => { if (conv && !busy && !listening) listen(); }, 350);
 }
 function heard(t){
+  if (WAKE_RE.test(t)){ wakeUp(); return; }
   if (conv && STOP.test(t)){ add(t, 'me'); setConv(false); const bye = 'Va bene, ' + cfg.name + '. Resto a sua disposizione.'; add(bye, 'ai'); speak(bye); return; }
   ask(t);
 }
@@ -621,6 +633,64 @@ async function startConv(){
   setConv(true);
   if (!SR){ listen(); return; }
   listen();   // parte subito, nel tocco dell'utente (l'iPad lo richiede)
+}
+
+/* ---------- INFORMAZIONI SULL'IPAD ---------- */
+// I dati veri (batteria, Wi-Fi…) arrivano dal comando rapido "Jarvis sveglia" di iOS, tramite l'indirizzo.
+let device = store.get('device', null);   // { dati:{chiave:valore}, t }
+function pct(v){
+  if (v == null || v === '') return null;
+  let n = parseFloat(String(v).replace('%','').replace(',', '.'));
+  if (isNaN(n)) return null;
+  if (n <= 1 && !/%/.test(String(v)) && !/^\d{2,}/.test(String(v))) n *= 100;
+  return Math.round(n);
+}
+function readShortcut(){
+  let wake = false;
+  try{
+    const u = new URL(location.href), d = u.searchParams.get('d');
+    wake = u.searchParams.has('sveglia');
+    if (d){
+      const dati = {};
+      d.split(/\r?\n|;/).forEach(l => { const i = l.indexOf(':'); if (i > 0) dati[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
+      device = { dati, t: Date.now() }; store.set('device', device);
+    }
+    if (d || wake) history.replaceState(null, '', location.pathname);
+  }catch(e){}
+  return wake;
+}
+function devVal(k){ return device?.dati?.[k] ?? null; }
+function iosVersion(){ const m = navigator.userAgent.match(/(?:OS (\d+)_(\d+)|Version\/(\d+)\.(\d+))/); return m ? (m[1] ? m[1] + '.' + m[2] : m[3] + '.' + m[4]) : null; }
+async function deviceInfo(){
+  const ipad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let spazio = null;
+  try{ const e = await navigator.storage.estimate(); spazio = (e.usage / 1048576).toFixed(1) + ' MB usati da Jarvis'; }catch(e){}
+  const dalBrowser = {
+    dispositivo: ipad ? 'iPad' : (/iPhone/.test(navigator.userAgent) ? 'iPhone' : 'computer'),
+    sistema: iosVersion() ? (ipad ? 'iPadOS ' : 'versione ') + iosVersion() : 'sconosciuto',
+    schermo: `${screen.width}×${screen.height} punti, densità ${devicePixelRatio}x, ${matchMedia('(orientation: portrait)').matches ? 'verticale' : 'orizzontale'}`,
+    tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'scuro' : 'chiaro',
+    rete: navigator.onLine ? 'connesso a Internet' : 'offline',
+    app: (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'aperta dalla schermata Home' : 'aperta in Safari',
+    lingua: navigator.language, fuso_orario: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ora: new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}), spazio
+  };
+  if (!device) return { dal_browser: dalBrowser, comando_rapido: 'non configurato: batteria e Wi-Fi non disponibili. Suggerisci di creare il comando rapido "Jarvis sveglia" seguendo la guida.' };
+  const min = Math.round((Date.now() - device.t) / 60000), d = device.dati;
+  return { dal_browser: dalBrowser, comando_rapido: {
+    aggiornato: min < 2 ? 'adesso' : min < 120 ? min + ' minuti fa' : Math.round(min/60) + ' ore fa (dato vecchio, dillo)',
+    batteria: pct(d.batteria) != null ? pct(d.batteria) + '%' : null, in_carica: d.carica || null,
+    nome: d.nome || null, modello: d.modello || null, sistema: d.sistema ? 'iPadOS ' + d.sistema : null,
+    luminosita: pct(d['luminosità'] ?? d.luminosita) != null ? pct(d['luminosità'] ?? d.luminosita) + '%' : null,
+    volume: pct(d.volume) != null ? pct(d.volume) + '%' : null, wifi: d['wi-fi'] || d.wifi || null } };
+}
+const WAKE_RE = /^\s*((ehi|hey|ok|ciao)\s+)?(j|gi|ch|g|dj)[ae]rv[iy]s?[\s,.!]*(sveglia|svegliati|wake up)[\s.!]*$|^\s*(sveglia|svegliati)[\s,]*((j|gi|ch|g|dj)[ae]rv[iy]s?)?[\s.!]*$/i;
+const WAKE = 'Jarvis, sveglia! Usa lo strumento info_ipad e fammi il rapporto di stato del mio iPad in perfetto stile Jarvis dei film, per esempio "Buongiorno, tutti i sistemi sono operativi": batteria (avvisami se è sotto il 20%), rete Wi-Fi, versione del sistema, luminosità e volume se disponibili, poi l\'ora e quanti promemoria ho oggi (usa promemoria_elenco). Se i dati del comando rapido mancano, dimmelo in una frase. Massimo 6 frasi.';
+function wakeUp(){
+  unlock(); $('wake').hidden = true;
+  document.body.classList.remove('boot'); void document.body.offsetWidth; document.body.classList.add('boot');
+  setTimeout(() => document.body.classList.remove('boot'), 1700);
+  beep(); ask(WAKE, '⚡ Jarvis, sveglia');
 }
 
 /* ---------- STRUMENTI che Jarvis può usare ---------- */
@@ -645,6 +715,8 @@ const tools = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ fatto:{type:'STRING', description:'Frase breve in terza persona, es. "Ha una figlia di nome Sara"'} }, required:['fatto'] } },
   { name:'dimentica', description:'Cancella dalla memoria i fatti che contengono una parola',
     parameters:{ type:'OBJECT', properties:{ parola:{type:'STRING'} }, required:['parola'] } },
+  { name:'info_ipad', description:'Informazioni sullo stato dell’iPad: batteria, Wi-Fi, versione di iPadOS, luminosità, volume, schermo, rete, spazio',
+    parameters:{ type:'OBJECT', properties:{} } },
   { name:'timer', description:'Imposta un timer che suona dopo N minuti (funziona finché l’app è aperta)',
     parameters:{ type:'OBJECT', properties:{ minuti:{type:'NUMBER'}, messaggio:{type:'STRING'} }, required:['minuti'] } }
 ]}];
@@ -659,6 +731,7 @@ const MODS = [
   { id:'lang', name:'Traduttore', icon:'lang', cls:'ok', tools:['pronuncia'], ex:'Come si dice in inglese: ' },
   { id:'pen', name:'Scrittura', icon:'pen', cls:'warn', tools:['bozza'], ex:'Scrivi un’email per ' },
   { id:'mem', name:'Memoria', icon:'brain', cls:'info', tools:['ricorda','dimentica'], ex:'Ricorda che ' },
+  { id:'dev', name:'Sistema iPad', icon:'shield', cls:'ok', tools:['info_ipad'], ex:'Jarvis, sveglia' },
   { id:'tim', name:'Timer', icon:'timer', cls:'vio', tools:['timer'], ex:'Imposta un timer di 10 minuti' }
 ];
 const running = new Set();
@@ -714,6 +787,7 @@ async function runTool(name, a){
       facts = facts.filter(f => !f.toLowerCase().includes(w)); store.set('facts', facts); renderMem(); renderFacts();
       return { ok:true, cancellati: n - facts.length };
     }
+    if (name === 'info_ipad') return await deviceInfo();
     if (name === 'pronuncia'){ toPronounce.push({ testo:a.testo, lingua:a.lingua }); return { ok:true }; }
     if (name === 'bozza'){ draftCard(a); return { ok:true, mostrata_a_schermo:true }; }
     if (name === 'timer'){
@@ -889,6 +963,7 @@ function systemPrompt(){
    + `Se l'utente dice "buongiorno" o chiede il briefing, usa meteo, promemoria_elenco e notizie insieme. `
    + `Se ricevi una foto o un documento, leggilo con attenzione: testi, scontrini, bollette, etichette, cartelli, schemi. Riassumi l'essenziale e rispondi alla domanda. `
    + `Per le traduzioni scrivi la traduzione nella risposta e, se è una frase da dire, usa anche lo strumento pronuncia con il codice lingua giusto. `
+   + `Se l'utente chiede qualcosa sul suo iPad (batteria, sistema, Wi-Fi, luminosità, volume, schermo), usa lo strumento info_ipad. `
    + `Quando l'utente chiede di scrivere un'email o un messaggio, usa lo strumento bozza con il testo completo; nella risposta a voce di' solo che la bozza è pronta, senza rileggerla tutta.`;
 }
 
@@ -1021,6 +1096,7 @@ function renderTimeline(){
   }).join('') : `<p class="empty">Nessun impegno oggi.</p><button class="btn" data-fill="Ricordami oggi alle " style="margin-top:6px">${icon('bell','vio')}Aggiungi un promemoria</button>`;
 }
 const QC = [
+  ['bolt', 'Jarvis, sveglia', 'wake'],
   ['loop', 'Conversazione libera', 'conv'],
   ['sun', 'Briefing del giorno', 'brief'],
   ['bell', 'Nuovo promemoria', 'fill:Ricordami '],
@@ -1037,6 +1113,15 @@ function gauge(pct, val, label, color){
 let storagePct = null;
 function renderMon(){
   const today = stats.day === new Date().toDateString() ? stats.today : 0;
+  if (device && Date.now() - device.t < 6*3600e3){
+    const b = pct(devVal('batteria')), l = pct(devVal('luminosità') ?? devVal('luminosita')), v = pct(devVal('volume'));
+    const bc = b == null ? 'var(--cyan)' : b < 20 ? 'var(--bad)' : b < 50 ? 'var(--warn)' : 'var(--ok)';
+    $('gauges').innerHTML =
+      gauge((b ?? 0) / 100, b == null ? '—' : b + '%', 'Batteria', bc) +
+      gauge((l ?? 0) / 100, l == null ? '—' : l + '%', 'Luminosità') +
+      gauge((v ?? 0) / 100, v == null ? '—' : v + '%', 'Volume', 'var(--violet)');
+    return;
+  }
   $('gauges').innerHTML =
     gauge(history.length / 40, history.length + '/40', 'Memoria chat') +
     gauge(today / 100, today, 'Richieste oggi', 'var(--violet)') +
@@ -1162,14 +1247,16 @@ function applyCfg(){
 function fill(t){ $('txt').value = t; $('txt').focus(); }
 function doAct(a){
   unlock();
-  if (a === 'conv') startConv();
+  if (a === 'wake') wakeUp();
+  else if (a === 'conv') startConv();
   else if (a === 'brief') briefing();
   else if (a === 'photo') $('file').click();
   else if (a === 'settings') openSettings();
   else if (a.startsWith('fill:')) fill(a.slice(5));
   else if (a.startsWith('ask:')) ask(a.slice(4));
 }
-$('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t || attachment){ $('txt').value = ''; ask(t); } });
+$('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t || attachment){ $('txt').value = ''; if (WAKE_RE.test(t) && !attachment) wakeUp(); else ask(t); } });
+$('wakeBtn').addEventListener('click', wakeUp);
 $('mic').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
 $('micBig').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
 sph.addEventListener('click', () => { if (conv) setConv(false); listen(true); });
@@ -1242,7 +1329,10 @@ refreshWeather(); setInterval(refreshWeather, 30*60000);
 refreshNews(); setInterval(refreshNews, 20*60000);
 briefingOffer();
 requestAnimationFrame(frame);
-if (!cfg.key) setTimeout(openSettings, 500);
+const woke = readShortcut();
+if (device){ const m = Math.round((Date.now() - device.t) / 60000); svc.short.st = 'ok'; svc.short.note = 'Dati di ' + hm(device.t); renderSvc(); renderMon(); }
+if (woke) $('wake').hidden = false;   // l'iPad richiede un tocco prima di poter parlare
+else if (!cfg.key) setTimeout(openSettings, 500);
 }
 </script>
 </body>
