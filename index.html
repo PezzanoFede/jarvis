@@ -99,6 +99,15 @@ main{grid-row:1;display:flex;flex-direction:column;min-height:0;gap:10px;padding
 .coreText b{font:700 clamp(30px,4.4vw,52px) var(--hud);letter-spacing:.32em;padding-left:.32em;color:#dffaff;text-shadow:0 0 24px #38d6ffcc,0 0 4px #fff}
 .coreText span{display:block;font:500 13px var(--hud);letter-spacing:.5em;color:var(--cyan2);margin-top:6px}
 .coreText small{display:block;font:500 11px var(--hud);color:var(--dim);margin-top:4px;letter-spacing:.2em}
+.convBtn{position:absolute;top:8px;right:10px;z-index:2;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#06182bcc;font:700 10px var(--hud);letter-spacing:.12em;color:var(--dim)}
+body.conv .convBtn{color:#021;background:var(--ok);border-color:var(--ok);box-shadow:0 0 18px #3ee89a88}
+body.conv #convBtn2{background:var(--ok);color:#021;border-color:var(--ok)}
+.voicebox{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+dialog select{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#03101e}
+dialog input[type=range]{padding:0;accent-color:var(--cyan)}
+.facts{display:flex;flex-direction:column;gap:6px;max-height:160px;overflow:auto}
+.facts div{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.facts span{flex:1}.facts button{background:none;border:1px solid var(--line2);border-radius:8px;min-width:40px;min-height:36px;color:var(--bad)}
 .coreState{position:absolute;top:12px;left:14px;font:700 11px var(--hud);letter-spacing:.12em;color:var(--cyan2);display:flex;gap:8px;align-items:center}
 .sub{position:relative;margin:0 14px 12px;padding:10px 14px;border-radius:12px;background:#03101ecc;border:1px solid var(--line);font-size:16px;max-height:116px;overflow:auto}
 .sub p{margin:0}.sub .q{color:var(--dim)}.sub .a{color:var(--ink);font-weight:600}
@@ -284,6 +293,8 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 003 3V4zM15 4a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-3 3V4z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></symbol>
   </defs>
 </svg>
@@ -331,6 +342,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
 
           <div class="panel p-core">
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
+            <button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
             <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v4.0.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
@@ -383,6 +395,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
       <button type="button" class="rb" id="clip" aria-label="Allega foto o documento"><svg class="i"><use href="#i-clip"/></svg></button>
       <input type="file" id="file" accept="image/*,application/pdf" hidden>
       <input id="txt" placeholder="Scrivi a Jarvis…" autocomplete="off" aria-label="Messaggio per Jarvis">
+      <button type="button" class="rb" id="convBtn2" aria-label="Conversazione a mani libere"><svg class="i"><use href="#i-loop"/></svg></button>
       <button type="button" id="mic"><svg class="i"><use href="#i-mic"/></svg><span>PARLA A JARVIS</span></button>
       <button class="rb" id="send" aria-label="Invia"><svg class="i"><use href="#i-send"/></svg></button>
     </form>
@@ -401,6 +414,12 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
   <input id="uName" placeholder="es. Signore, Marco…">
   <label for="city">La tua città (per il meteo)</label>
   <input id="city" placeholder="es. Lugano">
+  <label for="voiceSel">Voce di Jarvis</label>
+  <div class="voicebox"><select id="voiceSel"></select><button type="button" class="btn" id="testVoice">▶ Prova</button></div>
+  <label for="rate">Velocità della voce: <b id="rateVal"></b></label>
+  <input id="rate" type="range" min="0.8" max="1.3" step="0.05">
+  <label>Cose che Jarvis ricorda di te</label>
+  <div class="facts" id="facts"></div>
   <label for="model">Modello</label>
   <input id="model" placeholder="gemini-flash-latest">
   <div class="row">
@@ -421,6 +440,7 @@ const icon = (n, cls) => `<svg class="i ${cls||''}"><use href="#i-${n}"/></svg>`
 
 let cfg = store.get('cfg', {key:'', name:'Signore', city:'', model:'gemini-flash-latest', voice:true});
 let history = store.get('history', []);   // formato Gemini: {role, parts}
+let facts = store.get('facts', []);   // cose che Jarvis ricorda dell'utente
 let stats = store.get('stats', { day:'', today:0, total:0, photos:0, tools:{} });
 const log = $('log');
 
@@ -496,25 +516,44 @@ function go(v){
 let itVoice = null;
 function pickVoice(){
   const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith('it'));
-  itVoice = vs.find(v => /luca|alice|federica|enhanced|premium/i.test(v.name)) || vs[0] || null;
+  itVoice = vs.find(v => v.name === cfg.voiceName) || vs.find(v => /enhanced|premium|avanzat/i.test(v.name)) || vs.find(v => /luca|alice|federica|paola/i.test(v.name)) || vs[0] || null;
   svc.voce.st = vs.length ? 'ok' : 'warn'; svc.voce.note = itVoice ? itVoice.name : (vs.length ? 'Italiano' : 'Nessuna voce italiana');
   renderSvc();
 }
 if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } else { svc.voce.st = 'bad'; svc.voce.note = 'Non supportata'; }
+// Legge un testo ad alta voce. Restituisce una Promise che si risolve quando ha finito di parlare.
+let speakId = 0;
 function speak(text, lang, queue){
-  if (!('speechSynthesis' in window)) return;
-  if (!cfg.voice && !lang) return;
-  if (!queue) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g,''));
-  if (lang && !/^it/i.test(lang)){
-    u.lang = lang;
-    const base = lang.slice(0,2).toLowerCase(), vs = speechSynthesis.getVoices();
-    const v = vs.find(v => v.lang.toLowerCase() === lang.toLowerCase()) || vs.find(v => v.lang.toLowerCase().startsWith(base));
-    if (v) u.voice = v; u.rate = 0.95;
-  } else { u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; u.rate = 1.05; }
-  u.onstart = () => { if (coreMode !== 'listen') setStatus('Sto parlando', 'speak'); };
-  u.onend = () => { if (coreMode === 'speak' && !speechSynthesis.pending) setStatus('In attesa'); };
-  speechSynthesis.speak(u);
+  return new Promise(done => {
+    if (!('speechSynthesis' in window) || (!cfg.voice && !lang)) return done();
+    if (!queue){ speechSynthesis.cancel(); speakId++; }
+    const id = speakId;
+    const clean = text.replace(/[*#_`]/g,'').replace(/\s+/g,' ').trim();
+    // frasi brevi: su iPad i testi lunghi a volte vengono troncati
+    const parts = clean.match(/[^.!?;:]+[.!?;:]*\s*/g) || [clean];
+    const chunks = []; let cur = '';
+    for (const p of parts){ if ((cur + p).length > 180 && cur){ chunks.push(cur); cur = p; } else cur += p; }
+    if (cur.trim()) chunks.push(cur);
+    if (!chunks.length) return done();
+    let finished = false;
+    const finish = () => { if (finished) return; finished = true; if (coreMode === 'speak' && id === speakId) setStatus('In attesa'); done(); };
+    // riserva: se l'iPad non segnala la fine, stima la durata
+    const rate = lang && !/^it/i.test(lang) ? 0.95 : (cfg.rate || 1.05);
+    setTimeout(finish, clean.length * 95 / rate + 3000);
+    chunks.forEach((c, i) => {
+      const u = new SpeechSynthesisUtterance(c);
+      if (lang && !/^it/i.test(lang)){
+        u.lang = lang;
+        const base = lang.slice(0,2).toLowerCase(), vs = speechSynthesis.getVoices();
+        const v = vs.find(v => v.lang.toLowerCase() === lang.toLowerCase()) || vs.find(v => v.lang.toLowerCase().startsWith(base));
+        if (v) u.voice = v;
+      } else { u.lang = 'it-IT'; if (itVoice) u.voice = itVoice; }
+      u.rate = rate;
+      u.onstart = () => { if (coreMode !== 'listen' && id === speakId) setStatus('Sto parlando', 'speak'); };
+      if (i === chunks.length - 1){ u.onend = finish; u.onerror = finish; }
+      speechSynthesis.speak(u);
+    });
+  });
 }
 let toPronounce = [];
 let unlocked = false;
@@ -524,25 +563,64 @@ function unlock(){ if (unlocked || !('speechSynthesis' in window)) return; unloc
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 svc.mic.st = SR ? 'ok' : 'warn'; svc.mic.note = SR ? 'Italiano' : 'Usa la dettatura';
 let rec = null, listening = false;
-function listen(){
+let conv = false, silent = 0;   // modalità conversazione a mani libere
+const STOP = /^(basta|stop|fine|chiudi|smetti|grazie,? (è|e) tutto|ok,? grazie,? basta|fine conversazione)\b/i;
+
+function listen(fromUser){
   unlock();
-  if (!SR){ add('Il microfono non è supportato qui. Usa il tasto dettatura 🎤 della tastiera dell’iPad.', 'sys'); $('txt').focus(); return; }
-  if (listening){ rec.stop(); return; }
-  speechSynthesis.cancel();
+  if (!SR){ add('Il microfono non è supportato qui. Usa il tasto dettatura 🎤 della tastiera dell’iPad.', 'sys'); $('txt').focus(); setConv(false); return; }
+  if (listening){ if (fromUser === true) rec.stop(); return; }
+  if (busy) return;
+  speechSynthesis.cancel(); speakId++;
   rec = new SR(); rec.lang = 'it-IT'; rec.interimResults = true; rec.continuous = false;
-  let finalText = '';
-  rec.onstart = () => { listening = true; setStatus('Ti ascolto…', 'listen'); };
+  let finalText = '', failed = false;
+  rec.onstart = () => { listening = true; setStatus(conv ? 'Ti ascolto… (conversazione)' : 'Ti ascolto…', 'listen'); };
   rec.onresult = e => {
     let t = ''; for (const r of e.results) t += r[0].transcript;
     $('txt').value = t; if (e.results[e.results.length-1].isFinal) finalText = t;
   };
-  rec.onerror = e => { if (e.error === 'not-allowed'){ setSvc('mic', 'bad', 'Permesso negato'); add('Permesso microfono negato. Su iPad: Impostazioni › App › Safari › Microfono › Consenti.', 'sys'); } };
-  rec.onend = () => {
-    listening = false; setStatus('In attesa');
-    const t = (finalText || $('txt').value).trim();
-    if (t){ $('txt').value = ''; ask(t); }
+  rec.onerror = e => {
+    failed = true;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      if (conv){ setConv(false); add('L’iPad ha fermato il microfono. Tocca di nuovo il pulsante conversazione per riprendere.', 'sys'); }
+      else { setSvc('mic', 'bad', 'Permesso negato'); add('Permesso microfono negato. Su iPad: Impostazioni › App › Safari › Microfono › Consenti.', 'sys'); }
+    }
   };
-  rec.start();
+  rec.onend = () => {
+    listening = false; if (coreMode === 'listen') setStatus('In attesa');
+    const t = (finalText || $('txt').value).trim(); $('txt').value = '';
+    if (t){ silent = 0; heard(t); return; }
+    if (conv && !failed){
+      // nessuna parola: riprova, poi dopo due silenzi chiude la conversazione
+      if (++silent >= 2){ setConv(false); speak('Resto a sua disposizione.'); }
+      else setTimeout(() => conv && listen(), 300);
+    }
+  };
+  try{ rec.start(); }catch(e){ listening = false; if (conv){ setConv(false); add('Tocca il pulsante conversazione per riprendere.', 'sys'); } }
+}
+// riapre il microfono solo quando Jarvis ha davvero finito di parlare
+function relisten(tries = 0){
+  if (!conv || busy || listening) return;
+  if ('speechSynthesis' in window && speechSynthesis.speaking && tries < 60) return setTimeout(() => relisten(tries + 1), 250);
+  setTimeout(() => { if (conv && !busy && !listening) listen(); }, 350);
+}
+function heard(t){
+  if (conv && STOP.test(t)){ add(t, 'me'); setConv(false); const bye = 'Va bene, ' + cfg.name + '. Resto a sua disposizione.'; add(bye, 'ai'); speak(bye); return; }
+  ask(t);
+}
+function setConv(on){
+  conv = on; silent = 0;
+  document.body.classList.toggle('conv', on);
+  $('convBtn').setAttribute('aria-pressed', on); $('convTxt').textContent = 'CONVERSAZIONE: ' + (on ? 'ON' : 'OFF');
+  renderOv();
+}
+async function startConv(){
+  unlock();
+  if (conv){ setConv(false); if (listening) rec.stop(); speechSynthesis.cancel(); setStatus('In attesa'); return; }
+  if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni.', 'sys'); openSettings(); return; }
+  setConv(true);
+  if (!SR){ listen(); return; }
+  listen();   // parte subito, nel tocco dell'utente (l'iPad lo richiede)
 }
 
 /* ---------- STRUMENTI che Jarvis può usare ---------- */
@@ -563,6 +641,10 @@ const tools = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ testo:{type:'STRING'}, lingua:{type:'STRING', description:'Codice lingua, es. en-US, en-GB, de-DE, fr-FR, es-ES, pt-PT, ja-JP'} }, required:['testo','lingua'] } },
   { name:'bozza', description:'Mostra una bozza di email o messaggio pronta da copiare, inviare o condividere',
     parameters:{ type:'OBJECT', properties:{ tipo:{type:'STRING', description:'email oppure messaggio'}, destinatario:{type:'STRING', description:'Indirizzo email se noto, altrimenti vuoto'}, oggetto:{type:'STRING'}, testo:{type:'STRING'} }, required:['tipo','testo'] } },
+  { name:'ricorda', description:'Salva per sempre un fatto sull’utente (nome, famiglia, lavoro, gusti, abitudini) quando lo dice o chiede di ricordarlo',
+    parameters:{ type:'OBJECT', properties:{ fatto:{type:'STRING', description:'Frase breve in terza persona, es. "Ha una figlia di nome Sara"'} }, required:['fatto'] } },
+  { name:'dimentica', description:'Cancella dalla memoria i fatti che contengono una parola',
+    parameters:{ type:'OBJECT', properties:{ parola:{type:'STRING'} }, required:['parola'] } },
   { name:'timer', description:'Imposta un timer che suona dopo N minuti (funziona finché l’app è aperta)',
     parameters:{ type:'OBJECT', properties:{ minuti:{type:'NUMBER'}, messaggio:{type:'STRING'} }, required:['minuti'] } }
 ]}];
@@ -576,6 +658,7 @@ const MODS = [
   { id:'vis', name:'Visione', icon:'eye', cls:'info', tools:['visione'], ex:null },
   { id:'lang', name:'Traduttore', icon:'lang', cls:'ok', tools:['pronuncia'], ex:'Come si dice in inglese: ' },
   { id:'pen', name:'Scrittura', icon:'pen', cls:'warn', tools:['bozza'], ex:'Scrivi un’email per ' },
+  { id:'mem', name:'Memoria', icon:'brain', cls:'info', tools:['ricorda','dimentica'], ex:'Ricorda che ' },
   { id:'tim', name:'Timer', icon:'timer', cls:'vio', tools:['timer'], ex:'Imposta un timer di 10 minuti' }
 ];
 const running = new Set();
@@ -619,6 +702,17 @@ async function runTool(name, a){
     if (name === 'promemoria_rimuovi'){
       const n = reminders.length; reminders = reminders.filter(r => r.id !== Number(a.id)); saveRem();
       return { ok: reminders.length < n };
+    }
+    if (name === 'ricorda'){
+      const f = String(a.fatto || '').trim(); if (!f) return {errore:'fatto vuoto'};
+      if (!facts.includes(f)) facts = [...facts, f].slice(-40); store.set('facts', facts); renderMem(); renderFacts();
+      event('Ricordato: ' + f, 'Memoria personale', 'MEMORIA', 'info', 'brain');
+      return { ok:true };
+    }
+    if (name === 'dimentica'){
+      const w = String(a.parola || '').toLowerCase(), n = facts.length;
+      facts = facts.filter(f => !f.toLowerCase().includes(w)); store.set('facts', facts); renderMem(); renderFacts();
+      return { ok:true, cancellati: n - facts.length };
     }
     if (name === 'pronuncia'){ toPronounce.push({ testo:a.testo, lingua:a.lingua }); return { ok:true }; }
     if (name === 'bozza'){ draftCard(a); return { ok:true, mostrata_a_schermo:true }; }
@@ -781,8 +875,13 @@ function beep(){
 /* ---------- CERVELLO: Google Gemini ---------- */
 function systemPrompt(){
   const now = new Date();
-  return `Sei JARVIS, l'assistente personale di ${cfg.name}. Parli sempre in italiano, con tono elegante, cortese e un filo di ironia britannica. `
-   + `Risposte brevi e chiare (verranno lette ad alta voce): massimo 3-4 frasi, niente markdown, niente elenchi lunghi. `
+  return `Sei JARVIS, l'assistente personale di ${cfg.name}. Parli sempre in italiano, con tono elegante, cortese e un filo di ironia britannica. Dai del lei all'utente e lo chiami ${cfg.name}. `
+   + `Stai parlando a voce: rispondi come in una conversazione vera, con frasi naturali e scorrevoli, niente markdown, niente elenchi, niente emoji. `
+   + (conv ? `Modalità conversazione attiva: massimo 2-3 frasi; quando ha senso chiudi con una breve domanda per proseguire il dialogo, ma non sempre. `
+           : `Risposte brevi e chiare: massimo 3-4 frasi. `)
+   + `Ricordi tutto ciò che è stato detto in questa conversazione. Se una richiesta è ambigua, fai una sola domanda di chiarimento. Se non sai qualcosa, dillo con onestà. `
+   + (facts.length ? `Cose che sai di ${cfg.name}: ${facts.join('; ')}. Usale con naturalezza quando servono. ` : '')
+   + `Quando l'utente ti racconta qualcosa di importante su di sé (famiglia, lavoro, gusti, abitudini) o ti chiede di ricordarlo, usa lo strumento ricorda. `
    + `Oggi è ${now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ore ${now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}. `
    + (cfg.city ? `L'utente vive a ${cfg.city}. ` : '')
    + `Usa gli strumenti disponibili per meteo, notizie, Wikipedia, promemoria e timer invece di inventare. `
@@ -849,8 +948,10 @@ async function ask(text, label){
     }
     const last = contents[contents.length-1];
     const answer = (last.parts||[]).map(p => p.text || '').join('').trim() || 'Fatto.';
-    add(answer, 'ai'); setStatus('In attesa'); speak(answer);
-    for (const t of toPronounce) speak(t.testo, t.lingua, true);
+    add(answer, 'ai'); setStatus('In attesa');
+    const spoken = speak(answer);
+    const extra = toPronounce.map(t => speak(t.testo, t.lingua, true));
+    if (conv) Promise.all([spoken, ...extra]).then(relisten);
     const savedUser = file ? [{ inlineData:{ mimeType:file.mime, data:file.data } }, { text: (file.thumb ? '📷 ' : '📄 ' + file.name + ' · ') + (label || text) }] : [{ text: label || text }];
     history = [...history, { role:'user', parts:savedUser }, { role:'model', parts:[{ text: answer }] }].slice(-40);
     store.set('history', stripFiles(history, 0, true));
@@ -858,6 +959,7 @@ async function ask(text, label){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
     setSvc('gemini', e.status === 429 ? 'warn' : 'bad', e.status === 429 ? 'Limite raggiunto' : 'Errore');
     add(m, 'sys'); setStatus('In attesa');
+    if (conv){ setConv(false); speak(e.status === 429 ? 'Ho raggiunto il limite gratuito per il momento. Riproviamo tra poco.' : 'Si è verificato un problema. Riproviamo tra poco.'); }
   }finally{
     busy = false; if (coreMode === 'think') setStatus('In attesa');
     running.delete('vis'); renderMods(); renderMon(); renderMem(); renderOv();
@@ -871,7 +973,7 @@ function renderOv(){
   const rows = [
     ['core', 'Cervello Gemini', cfg.key ? (svc.gemini.st === 'bad' ? 'Errore' : svc.gemini.st === 'warn' ? 'Limite raggiunto' : 'Attivo') : 'Chiave mancante', cfg.key ? stCls[svc.gemini.st === 'idle' ? 'ok' : svc.gemini.st] : 'bad'],
     ['db', 'Memoria', history.length + ' messaggi', 'info'],
-    ['mic', 'Voce', (svc.voce.st === 'bad' ? 'Non disponibile' : 'Online') + (SR ? ' · microfono' : ''), svc.voce.st === 'bad' ? 'bad' : 'ok'],
+    ['mic', 'Voce', svc.voce.st === 'bad' ? 'Non disponibile' : conv ? 'Conversazione attiva' : 'Online' + (SR ? ' · microfono' : ''), svc.voce.st === 'bad' ? 'bad' : 'ok'],
     ['bolt', 'Moduli', running.size ? running.size + ' in uso' : MODS.length + ' pronti', 'vio'],
     ['bell', 'Promemoria', open + ' attivi', 'warn'],
     ['shield', 'Sistema', online ? (cfg.key ? 'Ottimale' : 'Configurazione') : 'Offline', online ? (cfg.key ? 'ok' : 'warn') : 'bad']
@@ -919,6 +1021,7 @@ function renderTimeline(){
   }).join('') : `<p class="empty">Nessun impegno oggi.</p><button class="btn" data-fill="Ricordami oggi alle " style="margin-top:6px">${icon('bell','vio')}Aggiungi un promemoria</button>`;
 }
 const QC = [
+  ['loop', 'Conversazione libera', 'conv'],
   ['sun', 'Briefing del giorno', 'brief'],
   ['bell', 'Nuovo promemoria', 'fill:Ricordami '],
   ['cam', 'Foto o documento', 'photo'],
@@ -942,7 +1045,7 @@ function renderMon(){
 }
 function renderMem(){
   const open = reminders.filter(r => !r.fatto).length, used = Object.values(stats.tools).reduce((a,b) => a+b, 0);
-  $('memStats').innerHTML = `<dt>Messaggi</dt><dd>${history.length}</dd><dt>Promemoria</dt><dd>${open}</dd><dt>Moduli usati</dt><dd>${used}</dd><dt>Foto lette</dt><dd>${stats.photos}</dd>`;
+  $('memStats').innerHTML = `<dt>Messaggi</dt><dd>${history.length}</dd><dt>Promemoria</dt><dd>${open}</dd><dt>Moduli usati</dt><dd>${used}</dd><dt>Fatti su di te</dt><dd>${facts.length}</dd>`;
   drawStars();
 }
 function renderSvc(){
@@ -1034,8 +1137,19 @@ async function refreshWeather(){
 async function refreshNews(){ try{ await ansa(); }catch(e){ setSvc('ansa','warn','Non raggiungibile'); } }
 
 /* ---------- IMPOSTAZIONI ---------- */
+function voiceOptions(){
+  const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => v.lang.startsWith('it')) : [];
+  $('voiceSel').innerHTML = '<option value="">Automatica</option>' + vs.map(v => `<option value="${esc(v.name)}">${esc(v.name)}${/enhanced|premium|avanzat/i.test(v.name) ? ' ★' : ''}</option>`).join('');
+  $('voiceSel').value = cfg.voiceName || '';
+  $('rate').value = cfg.rate || 1.05; $('rateVal').textContent = Number($('rate').value).toFixed(2) + '×';
+}
+function renderFacts(){
+  $('facts').innerHTML = facts.length ? facts.map((f, i) => `<div><span>${esc(f)}</span><button type="button" data-fact="${i}" aria-label="Dimentica">✕</button></div>`).join('')
+    : '<p class="empty" style="margin:0">Ancora niente. Di' a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
+}
 function openSettings(){
   $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model;
+  voiceOptions(); renderFacts();
   document.body.classList.remove('menu'); $('dlg').showModal();
 }
 function applyCfg(){
@@ -1048,16 +1162,30 @@ function applyCfg(){
 function fill(t){ $('txt').value = t; $('txt').focus(); }
 function doAct(a){
   unlock();
-  if (a === 'brief') briefing();
+  if (a === 'conv') startConv();
+  else if (a === 'brief') briefing();
   else if (a === 'photo') $('file').click();
   else if (a === 'settings') openSettings();
   else if (a.startsWith('fill:')) fill(a.slice(5));
   else if (a.startsWith('ask:')) ask(a.slice(4));
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t || attachment){ $('txt').value = ''; ask(t); } });
-$('mic').addEventListener('click', listen);
-$('micBig').addEventListener('click', listen);
-sph.addEventListener('click', listen);
+$('mic').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
+$('micBig').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
+sph.addEventListener('click', () => { if (conv) setConv(false); listen(true); });
+$('convBtn').addEventListener('click', startConv);
+$('convBtn2').addEventListener('click', startConv);
+$('rate').addEventListener('input', e => $('rateVal').textContent = Number(e.target.value).toFixed(2) + '×');
+$('testVoice').addEventListener('click', () => {
+  unlock(); const old = [cfg.voiceName, cfg.rate];
+  cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value); pickVoice();
+  speak('Buongiorno ' + ($('uName').value.trim() || cfg.name) + ', sono Jarvis. Come posso esserle utile?').then(() => {});
+  [cfg.voiceName, cfg.rate] = old; pickVoice();
+});
+$('facts').addEventListener('click', e => {
+  const b = e.target.closest('[data-fact]'); if (!b) return;
+  facts.splice(Number(b.dataset.fact), 1); store.set('facts', facts); renderFacts(); renderMem();
+});
 $('clip').addEventListener('click', () => { unlock(); $('file').click(); });
 $('file').addEventListener('change', e => { pickFile(e.target.files[0]); e.target.value = ''; });
 $('briefBtn').addEventListener('click', () => doAct('brief'));
@@ -1094,6 +1222,7 @@ $('saveBtn').addEventListener('click', () => {
   const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
   cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
+  cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value) || 1.05; pickVoice();
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
   event('Impostazioni salvate', 'Configurazione aggiornata', 'OK', 'ok', 'gear');
   if (cityChanged) refreshWeather();
