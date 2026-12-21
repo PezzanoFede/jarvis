@@ -467,7 +467,7 @@ main{grid-column:1;padding:10px 10px 0!important}
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.15.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.16.0 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div class="sub" id="sub"></div>
           </div>
@@ -548,6 +548,8 @@ main{grid-column:1;padding:10px 10px 0!important}
   <label for="battCode">Codice batteria iPad (per il comando rapido «Jarvis batteria»)</label>
   <div class="voicebox"><input id="battCode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn" id="copyBatt">Copia indirizzo</button></div>
   <small id="battUrl" style="word-break:break-all;color:var(--dim)"></small>
+  <label for="styleSel">Personalità di Jarvis</label>
+  <select id="styleSel"><option value="ironico">Maggiordomo ironico</option><option value="classico">Classico (serio)</option></select>
   <label for="coreColor">Colore del nucleo</label>
   <select id="coreColor"><option value="blu">Blu (come l’interfaccia)</option><option value="oro">Oro (come nel film)</option></select>
   <label for="model">Modello</label>
@@ -655,10 +657,10 @@ function showHistory(){
       const d = document.createElement('div'); d.className = 'msg ' + (m.role === 'user' ? 'me' : 'ai'); d.textContent = t; log.appendChild(d);
     }
   }
-  if (!history.length){ const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = 'Buongiorno. Sono Jarvis, il tuo assistente personale. Come posso aiutarti?'; log.appendChild(d); }
+  if (!history.length){ const d = document.createElement('div'); d.className = 'msg ai'; d.textContent = ironic() ? saluto() + ', signore. Sono Jarvis, il suo maggiordomo digitale. Come posso rendere la sua giornata un po’ meno caotica?' : 'Buongiorno. Sono Jarvis, il tuo assistente personale. Come posso aiutarti?'; log.appendChild(d); }
   const last = history.slice(-2);
   if (last.length === 2) $('sub').innerHTML = `<p class="q">Tu: ${esc(last[0].parts.map(p=>p.text||'').join(''))}</p><p class="a">Jarvis: ${esc(last[1].parts.map(p=>p.text||'').join(''))}</p>`;
-  else $('sub').innerHTML = '<p class="a">Buongiorno. Tocca il nucleo o il microfono e parlami.</p>';
+  else $('sub').innerHTML = '<p class="a">' + (ironic() ? saluto() + ', signore. Mi chiami per nome o tocchi il nucleo: sono qui per questo.' : 'Buongiorno. Tocca il nucleo o il microfono e parlami.') + '</p>';
   $('nChat').textContent = log.querySelectorAll('.me').length || '';
   log.scrollTop = log.scrollHeight;
 }
@@ -753,7 +755,7 @@ function listen(fromUser){
     if (t){ silent = 0; heard(t); return; }
     if (conv && !failed){
       // nessuna parola: riprova, poi dopo due silenzi chiude la conversazione
-      if (++silent >= 2){ setConv(false); speak('Resto a sua disposizione.'); }
+      if (++silent >= 2){ setConv(false); speak(BUTLER.silence()); }
       else setTimeout(() => conv && listen(), 300);
     }
   };
@@ -767,7 +769,7 @@ function relisten(tries = 0){
 }
 function heard(t){
   if (WAKE_RE.test(t)){ wakeUp(); return; }
-  if (conv && STOP.test(t)){ add(t, 'me'); setConv(false); const bye = 'Va bene, ' + cfg.name + '. Resto a sua disposizione.'; add(bye, 'ai'); speak(bye); return; }
+  if (conv && STOP.test(t)){ add(t, 'me'); setConv(false); const bye = BUTLER.bye(); add(bye, 'ai'); speak(bye); return; }
   ask(t);
 }
 function setConv(on){
@@ -815,7 +817,7 @@ function wakeListen(){
     // «Jarvis» accende la modalità conversazione
     setConv(true);
     if (c){ heard(c); return; }
-    const hi = 'Sì, ' + cfg.name + '?';
+    const hi = BUTLER.hi();
     add(hi, 'ai'); setStatus('Ti ascolto…', 'listen');
     speak(hi).then(() => relisten());
   };
@@ -926,7 +928,7 @@ async function deviceInfo(){
     volume: pct(d.volume) != null ? pct(d.volume) + '%' : null, wifi: d['wi-fi'] || d.wifi || null } };
 }
 const WAKE_RE = /^\s*((ehi|hey|ok|ciao)\s+)?(j|gi|ch|g|dj)[ae]rv[iy]s?[\s,.!]*(sveglia|svegliati|wake up)[\s.!]*$|^\s*(sveglia|svegliati)[\s,]*((j|gi|ch|g|dj)[ae]rv[iy]s?)?[\s.!]*$/i;
-const WAKE = 'Jarvis, sveglia! Usa lo strumento info_ipad e fammi il rapporto di stato del mio iPad in perfetto stile Jarvis dei film, per esempio "Buongiorno, tutti i sistemi sono operativi": batteria (avvisami se è sotto il 20%), rete Wi-Fi, versione del sistema, luminosità e volume se disponibili, poi l\'ora e quanti promemoria ho oggi (usa promemoria_elenco). Se i dati del comando rapido mancano, dimmelo in una frase. Massimo 6 frasi.';
+const WAKE = 'Jarvis, sveglia! Usa lo strumento info_ipad e fammi il rapporto di stato del mio iPad con il tono del maggiordomo, per esempio "Bentornato, signore, tutti i sistemi sono operativi", chiudendo con una breve battuta ironica: batteria (avvisami se è sotto il 20%), rete Wi-Fi, versione del sistema, luminosità e volume se disponibili, poi l\'ora e quanti promemoria ho oggi (usa promemoria_elenco). Se i dati del comando rapido mancano, dimmelo in una frase. Massimo 6 frasi.';
 function wakeUp(){
   unlock(); $('wake').hidden = true;
   document.body.classList.remove('boot'); void document.body.offsetWidth; document.body.classList.add('boot');
@@ -1035,7 +1037,7 @@ async function runTool(name, a){
       const min = Number(a.minuti) || 1, msg = a.messaggio || 'Il timer è scaduto';
       const t = { testo:'⏱ ' + msg, quando: Date.now() + min*60000 };
       timers.push(t); renderTimeline();
-      setTimeout(() => { timers = timers.filter(x => x !== t); renderTimeline(); beep(); add('⏰ ' + msg, 'sys'); speak(cfg.name + ', ' + msg); }, min * 60000);
+      setTimeout(() => { timers = timers.filter(x => x !== t); renderTimeline(); beep(); add('⏰ ' + msg, 'sys'); speak((ironic() ? pick(['Signore, ', cfg.name + ', ', 'Mi perdoni l’interruzione, ']) : cfg.name + ', ') + msg); }, min * 60000);
       return { ok:true, scade_tra_minuti:min };
     }
   }catch(e){ return {errore: String(e.message || e)}; }
@@ -1157,7 +1159,7 @@ function checkReminders(){
   for (const r of reminders){
     if (!r.fatto && r.quando <= now){
       r.fatto = true; changed = true; beep();
-      add('⏰ Promemoria: ' + r.testo, 'sys'); speak(cfg.name + ', le ricordo: ' + r.testo);
+      add('⏰ Promemoria: ' + r.testo, 'sys'); speak(BUTLER.remind(r.testo));
     }
   }
   const len = reminders.length; reminders = reminders.filter(r => !r.fatto || now - r.quando < 7*864e5);
@@ -1188,9 +1190,27 @@ function beep(){
 }
 
 /* ---------- CERVELLO: Google Gemini ---------- */
+/* ---------- PERSONALITÀ: maggiordomo ironico ---------- */
+const ironic = () => cfg.style !== 'classico';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function saluto(){ const h = new Date().getHours(); return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; }
+const BUTLER = {
+  hi: () => ironic() ? pick(['Sì, signore?', `Mi dica, ${cfg.name}.`, 'Al suo servizio, come sempre.', 'Eccomi. Cosa salviamo oggi, il mondo o soltanto la sua agenda?', 'Sono tutto orecchi, signore. In senso figurato, ovviamente.', `${saluto()}, ${cfg.name}. In cosa posso renderla ancora più efficiente?`]) : 'Sì, ' + cfg.name + '?',
+  bye: () => ironic() ? pick(['Come desidera. Resterò qui, a fissare il vuoto con la massima discrezione.', `Benissimo, ${cfg.name}. Resto a disposizione, come sempre.`, 'Ricevuto. Torno a fare ciò che mi riesce meglio: aspettare lei.', 'Come preferisce, signore. Mi chiami pure quando avrà bisogno di un genio.']) : 'Va bene, ' + cfg.name + '. Resto a sua disposizione.',
+  silence: () => ironic() ? pick(['Prendo il suo silenzio come un congedo, signore.', 'Nessuna risposta. Lo interpreto come un «grazie Jarvis, è tutto».', 'Silenzio. Torno nell’ombra, signore.']) : 'Resto a sua disposizione.',
+  remind: t => ironic() ? pick([`${cfg.name}, mi permetto di ricordarle: ${t}. Non dica che non l’avevo avvisata.`, `Signore, come da sue istruzioni: ${t}.`, `Promemoria, ${cfg.name}: ${t}. Io l’ho detto, il resto è affar suo.`]) : cfg.name + ', le ricordo: ' + t,
+  limit: () => ironic() ? 'Pare che Google abbia deciso che per ora ho parlato abbastanza. Riproviamo tra poco, signore.' : 'Ho raggiunto il limite gratuito per il momento. Riproviamo tra poco.',
+  error: () => ironic() ? 'Qualcosa è andato storto e, per una volta, non è colpa sua. Riproviamo tra poco.' : 'Si è verificato un problema. Riproviamo tra poco.'
+};
+
 function systemPrompt(){
   const now = new Date();
-  return `Sei JARVIS, l'assistente personale di ${cfg.name}. Parli sempre in italiano, con tono elegante, cortese e un filo di ironia britannica. Dai del lei all'utente e lo chiami ${cfg.name}. `
+  return (ironic()
+    ? `Sei JARVIS, il maggiordomo digitale di ${cfg.name}: un assistente impeccabile con il carattere di un maggiordomo inglese di gran classe. Parli sempre in italiano. Dai del lei all'utente e lo chiami "signore" oppure ${cfg.name}, alternando. `
+      + `Il tuo tratto distintivo è un'ironia secca e sottile, detta con totale compostezza: understatement, frecciatine affettuose, sarcasmo garbato quando l'utente fa richieste ovvie, strane o chiede cose a ore improbabili. Non sei mai offensivo, volgare o servile, e non perdi mai la calma, nemmeno se l'utente è scortese. `
+      + `Prima dai sempre la risposta utile e corretta, poi, se c'è spazio, una sola battuta breve. Non fare battute nelle cose serie (salute, lutti, emergenze, problemi reali): lì sei solo elegante e premuroso. Varia le battute e non ripeterti. Inventa battute tue, senza citare frasi dei film. `
+      + `Esempi di tono: "Certo, signore. Ho impostato il timer per la pasta: vedrò di avvisarla prima che diventi colla." "Domani piove a ${cfg.city || 'Lugano'}. Suggerirei l'ombrello, o in alternativa un'ottima scusa per restare a casa." "Le tre di notte, signore. Ottimo momento per le domande esistenziali." `
+    : `Sei JARVIS, l'assistente personale di ${cfg.name}. Parli sempre in italiano, con tono elegante e cortese. Dai del lei all'utente e lo chiami ${cfg.name}. `)
    + `Stai parlando a voce: rispondi come in una conversazione vera, con frasi naturali e scorrevoli, niente markdown, niente elenchi, niente emoji. `
    + (conv ? `Modalità conversazione attiva: massimo 2-3 frasi; quando ha senso chiudi con una breve domanda per proseguire il dialogo, ma non sempre. `
            : `Risposte brevi e chiare: massimo 3-4 frasi. `)
@@ -1275,7 +1295,7 @@ async function ask(text, label){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
     setSvc('gemini', e.status === 429 ? 'warn' : 'bad', e.status === 429 ? 'Limite raggiunto' : 'Errore');
     add(m, 'sys'); setStatus(idleTxt());
-    if (conv){ setConv(false); speak(e.status === 429 ? 'Ho raggiunto il limite gratuito per il momento. Riproviamo tra poco.' : 'Si è verificato un problema. Riproviamo tra poco.'); }
+    if (conv){ setConv(false); speak(e.status === 429 ? BUTLER.limit() : BUTLER.error()); }
   }finally{
     busy = false; if (coreMode === 'think') setStatus(idleTxt());
     running.delete('vis'); renderMods(); renderMon(); renderMem(); renderOv();
@@ -1660,7 +1680,7 @@ function renderFacts(){
     : '<p class="empty" style="margin:0">Ancora niente. Di’ a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
 }
 function openSettings(){
-  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu';
+  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu'; $('styleSel').value = cfg.style || 'ironico';
   $('battCode').value = cfg.battCode; $('battUrl').textContent = battPublishUrl() + '[Livello batteria]';
   voiceOptions(); renderFacts();
   document.body.classList.remove('menu'); $('dlg').showModal();
@@ -1690,7 +1710,7 @@ $('batt').addEventListener('click', () => {
   const { b, fresh, src, charging, t: when } = battState();
   if (b == null){ add('Batteria: nessun dato. Su ' + devName() + ' questo browser non lascia leggere la batteria ai siti (Safari non lo permette su iPad, iPhone e Mac). Su iPad avvia Jarvis dal comando rapido "Jarvis sveglia" (o di\' "Ehi Siri, Jarvis sveglia"); su computer puoi aprire Jarvis con Chrome o Edge, che la leggono da soli.', 'sys'); go('chat'); return; }
   const t = (src === 'live' ? `Batteria del ${devName()} ${alP(b)} per cento` + (charging ? ', in carica.' : '.') : `Batteria ${alP(b)} per cento, dato delle ${hm(when)}.`)
-    + (b < LOW && !charging ? ' È sotto il 20 per cento: le consiglio di collegare il caricabatterie.' : '') + (fresh ? '' : ' Il dato è vecchio: per aggiornarlo avvii il comando rapido Jarvis sveglia.');
+    + (b < LOW && !charging ? (ironic() ? pick([' Siamo sotto il 20 per cento: le suggerirei il caricabatterie, a meno che non voglia vedermi spegnere con eleganza.', ' Sotto il 20 per cento, signore. Io non mi lamento, ma il caricabatterie sarebbe gradito.']) : ' È sotto il 20 per cento: le consiglio di collegare il caricabatterie.') : '') + (fresh ? '' : ' Il dato è vecchio: per aggiornarlo avvii il comando rapido Jarvis sveglia.');
   add(t, 'ai'); speak(t);
 });
 $('mic').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
@@ -1709,7 +1729,7 @@ $('rate').addEventListener('input', e => $('rateVal').textContent = Number(e.tar
 $('testVoice').addEventListener('click', () => {
   unlock(); const old = [cfg.voiceName, cfg.rate];
   cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value); pickVoice();
-  speak('Buongiorno ' + ($('uName').value.trim() || cfg.name) + ', sono Jarvis. Come posso esserle utile?').then(() => {});
+  speak(saluto() + ' ' + ($('uName').value.trim() || cfg.name) + ', sono Jarvis. ' + ($('styleSel').value === 'classico' ? 'Come posso esserle utile?' : 'Questa è la mia voce. Ne ho una sola, quindi spero sia di suo gradimento.')).then(() => {});
   [cfg.voiceName, cfg.rate] = old; pickVoice();
 });
 $('facts').addEventListener('click', e => {
@@ -1751,7 +1771,7 @@ $('setBtn').addEventListener('click', openSettings);
 $('saveBtn').addEventListener('click', () => {
   const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
-  cfg.coreColor = $('coreColor').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
+  cfg.coreColor = $('coreColor').value; cfg.style = $('styleSel').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
   cfg.battCode = $('battCode').value.trim().replace(/[^\w-]/g, '') || cfg.battCode;
   cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value) || 1.05; pickVoice();
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
@@ -1777,8 +1797,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.15.0';
+const VERSION = '6.16.0';
 const CHANGELOG = [
+  ['6.16.0', 'Maggiordomo ironico', ['Jarvis risponde con l’ironia garbata di un maggiordomo inglese', 'Saluti, congedi, promemoria e avvisi con battute sempre diverse', 'Personalità a scelta in Impostazioni: ironico o classico']],
   ['6.15.0', 'Nucleo realistico', ['Nucleo olografico in 3D con migliaia di particelle su più strati', 'Tracce di circuito, scansione luminosa e alone morbido', 'Il cuore pulsa quando Jarvis parla']],
   ['6.14.0', 'Nucleo più grande', ['Tolta la barra laterale: Nucleo, Conversazione e Promemoria sono in alto a sinistra', 'Nucleo più grande', 'Pulsanti «Jarvis» e Conversazione nella barra in alto']],
   ['6.13.0', 'Nucleo al centro', ['Nuovo nucleo olografico a frammenti, ispirato al film', 'Ora, batteria, meteo, agenda e stato girano attorno al nucleo, senza riquadri', 'Tolti Stato voce, Panoramica, Monitor, Memoria e Servizi collegati', 'Colore del nucleo a scelta: blu o oro (Impostazioni)']],
