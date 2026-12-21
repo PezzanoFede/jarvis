@@ -42,12 +42,14 @@ dialog input,dialog select{width:100%;font:inherit;font-size:16px;padding:10px;b
 .row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .row .main{background:var(--cyan);color:#002233;border:none;font-weight:700}
 a{color:var(--cyan)}
+.sys a,.sys button{display:inline-block;margin:6px 4px 0;padding:8px 14px;border-radius:10px;border:1px solid var(--cyan);color:var(--cyan);background:none;text-decoration:none;font-size:15px}
 </style>
 </head>
 <body>
 <header>
   <h1>JARVIS</h1>
   <div>
+    <button class="icon" id="briefBtn" title="Briefing del giorno">☀︎</button>
     <button class="icon" id="voiceBtn" title="Voce on/off">🔊</button>
     <button class="icon" id="setBtn" title="Impostazioni">⚙︎</button>
   </div>
@@ -153,6 +155,14 @@ const tools = [{ functionDeclarations: [
     parameters:{ type:'OBJECT', properties:{ citta:{type:'STRING', description:'Nome della città'} }, required:['citta'] } },
   { name:'wikipedia', description:'Cerca un riassunto su Wikipedia in italiano',
     parameters:{ type:'OBJECT', properties:{ argomento:{type:'STRING'} }, required:['argomento'] } },
+  { name:'notizie', description:'Le notizie principali di oggi, in generale o su un argomento',
+    parameters:{ type:'OBJECT', properties:{ argomento:{type:'STRING', description:'Facoltativo: tema o luogo, es. Svizzera, sport, tecnologia'} } } },
+  { name:'promemoria_aggiungi', description:'Salva un promemoria con data e ora',
+    parameters:{ type:'OBJECT', properties:{ testo:{type:'STRING'}, quando:{type:'STRING', description:'Data e ora locali nel formato AAAA-MM-GGTHH:MM, es. 2026-12-24T09:30'} }, required:['testo','quando'] } },
+  { name:'promemoria_elenco', description:'Elenca i promemoria salvati ancora da fare',
+    parameters:{ type:'OBJECT', properties:{} } },
+  { name:'promemoria_rimuovi', description:'Cancella un promemoria tramite il suo numero id (prima usa promemoria_elenco)',
+    parameters:{ type:'OBJECT', properties:{ id:{type:'NUMBER'} }, required:['id'] } },
   { name:'timer', description:'Imposta un timer/promemoria che suona dopo N minuti (funziona finché l’app è aperta)',
     parameters:{ type:'OBJECT', properties:{ minuti:{type:'NUMBER'}, messaggio:{type:'STRING'} }, required:['minuti'] } }
 ]}];
@@ -176,6 +186,20 @@ async function runTool(name, a){
       const r = await (await fetch('https://it.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))).json();
       return { titolo: r.title, riassunto: r.extract };
     }
+    if (name === 'notizie') return await news(a.argomento);
+    if (name === 'promemoria_aggiungi'){
+      const d = new Date(a.quando);
+      if (isNaN(d)) return {errore:'data non valida, usa AAAA-MM-GGTHH:MM'};
+      const r = { id: Date.now() % 100000, testo: a.testo, quando: d.getTime(), fatto:false };
+      reminders.push(r); saveRem(); reminderCard(r);
+      return { ok:true, id:r.id, quando: fmt(d) };
+    }
+    if (name === 'promemoria_elenco')
+      return { promemoria: reminders.filter(r => !r.fatto).sort((x,y) => x.quando - y.quando).map(r => ({ id:r.id, testo:r.testo, quando:fmt(new Date(r.quando)) })) };
+    if (name === 'promemoria_rimuovi'){
+      const n = reminders.length; reminders = reminders.filter(r => r.id !== Number(a.id)); saveRem();
+      return { ok: reminders.length < n };
+    }
     if (name === 'timer'){
       const min = Number(a.minuti) || 1, msg = a.messaggio || 'Il timer è scaduto';
       setTimeout(() => { beep(); add('⏰ ' + msg, 'sys'); speak(cfg.name + ', ' + msg); }, min * 60000);
@@ -184,6 +208,72 @@ async function runTool(name, a){
   }catch(e){ return {errore: String(e.message || e)}; }
   return {errore:'strumento sconosciuto'};
 }
+/* ---------- NOTIZIE ---------- */
+async function news(topic){
+  const oggi = new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+  const q = `Elenca le 5 notizie più importanti di oggi, ${oggi}` + (topic ? ` su: ${topic}` : (cfg.city ? `, tra ${cfg.city}, la sua nazione e il mondo` : ' in Italia e nel mondo')) + `. In italiano, una frase per notizia, con la fonte tra parentesi.`;
+  // 1) Ricerca Google tramite Gemini (gratuita entro i limiti giornalieri)
+  try{
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model || 'gemini-flash-latest'}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+    const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ contents:[{ role:'user', parts:[{ text:q }] }], tools:[{ google_search:{} }] }) });
+    const d = await res.json();
+    const t = (d.candidates?.[0]?.content?.parts||[]).map(p => p.text||'').join('').trim();
+    if (res.ok && t) return { fonte:'Ricerca Google', notizie:t };
+  }catch(e){}
+  // 2) Riserva: titoli ANSA via RSS
+  try{
+    const d = await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.ansa.it/sito/ansait_rss.xml'))).json();
+    return { fonte:'ANSA', titoli:(d.items||[]).slice(0,6).map(i => i.title) };
+  }catch(e){ return {errore:'notizie non disponibili ora'}; }
+}
+
+/* ---------- PROMEMORIA ---------- */
+let reminders = store.get('reminders', []);
+function saveRem(){ store.set('reminders', reminders); }
+function fmt(d){ return d.toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function icsDate(d){ return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z'; }
+function icsLink(r){
+  const d = new Date(r.quando), e = new Date(r.quando + 15*60000);
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jarvis//IT','BEGIN:VEVENT','UID:jarvis-'+r.id+'@jarvis','DTSTAMP:'+icsDate(new Date()),
+    'DTSTART:'+icsDate(d),'DTEND:'+icsDate(e),'SUMMARY:'+r.testo.replace(/[,;\\]/g,' '),
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+r.testo.replace(/[,;\\]/g,' '),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+}
+function reminderCard(r){
+  const d = document.createElement('div'); d.className = 'msg sys';
+  d.append('📌 ' + r.testo + ' — ' + fmt(new Date(r.quando)), document.createElement('br'));
+  const a = document.createElement('a'); a.href = icsLink(r); a.target = '_blank';
+  a.textContent = '📅 Aggiungi al Calendario (avviso anche ad app chiusa)';
+  d.appendChild(a); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function checkReminders(){
+  const now = Date.now(); let changed = false;
+  for (const r of reminders){
+    if (!r.fatto && r.quando <= now){
+      r.fatto = true; changed = true; beep();
+      add('⏰ Promemoria: ' + r.testo, 'sys'); speak(cfg.name + ', le ricordo: ' + r.testo);
+    }
+  }
+  // tiene solo i promemoria completati degli ultimi 7 giorni
+  const len = reminders.length; reminders = reminders.filter(r => !r.fatto || now - r.quando < 7*864e5);
+  if (changed || reminders.length !== len) saveRem();
+}
+
+/* ---------- BRIEFING MATTUTINO ---------- */
+const BRIEF = 'Fammi il briefing del giorno: saluto adatto all\'ora, data, meteo di oggi nella mia città, i miei promemoria di oggi e le 3 notizie principali. Tono da maggiordomo, massimo 8 frasi.';
+function briefingOffer(){
+  const today = new Date().toDateString(), h = new Date().getHours();
+  if (store.get('lastBrief','') === today || h < 5 || h >= 12) return;
+  const d = document.createElement('div'); d.className = 'msg sys';
+  d.append('☀︎ Buongiorno! Vuoi il briefing di oggi?', document.createElement('br'));
+  const b = document.createElement('button'); b.textContent = 'Ascolta il briefing';
+  b.addEventListener('click', () => { d.remove(); briefing(); });
+  d.appendChild(b); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function briefing(){ store.set('lastBrief', new Date().toDateString()); ask(BRIEF, '☀︎ Briefing del giorno'); }
+
 function beep(){
   try{ const c = new (window.AudioContext||window.webkitAudioContext)(), o = c.createOscillator(); o.frequency.value = 880; o.connect(c.destination); o.start(); setTimeout(()=>{o.stop(); c.close();}, 600); }catch(e){}
 }
@@ -195,7 +285,9 @@ function systemPrompt(){
    + `Risposte brevi e chiare (verranno lette ad alta voce): massimo 3-4 frasi, niente markdown, niente elenchi lunghi. `
    + `Oggi è ${now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, ore ${now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}. `
    + (cfg.city ? `L'utente vive a ${cfg.city}. ` : '')
-   + `Usa gli strumenti disponibili per meteo, ricerche e timer invece di inventare.`;
+   + `Usa gli strumenti disponibili per meteo, notizie, Wikipedia, promemoria e timer invece di inventare. `
+   + `Per i promemoria calcola tu data e ora esatte partendo da adesso (es. "domani alle 9"). `
+   + `Se l'utente dice "buongiorno" o chiede il briefing, usa meteo, promemoria_elenco e notizie insieme.`;
 }
 
 async function callGemini(contents, model){
@@ -216,15 +308,15 @@ async function findModel(){
 }
 
 let busy = false;
-async function ask(text){
+async function ask(text, label){
   unlock();
   if (busy) return;
   if (!cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni ⚙︎.', 'sys'); $('dlg').showModal(); return; }
-  busy = true; add(text, 'me'); setStatus('Elaboro…', 'think');
+  busy = true; add(label || text, 'me'); setStatus('Elaboro…', 'think');
   const contents = [...history.slice(-20), { role:'user', parts:[{ text }] }];
   try{
     let data, model = cfg.model || 'gemini-flash-latest';
-    for (let step = 0; step < 4; step++){
+    for (let step = 0; step < 6; step++){
       try{ data = await callGemini(contents, model); }
       catch(e){
         if (e.status === 404 || /not found|not supported/i.test(e.message)){
@@ -245,7 +337,7 @@ async function ask(text){
     const last = contents[contents.length-1];
     const answer = (last.parts||[]).map(p => p.text || '').join('').trim() || 'Fatto.';
     add(answer, 'ai'); speak(answer);
-    history = [...history, { role:'user', parts:[{ text }] }, { role:'model', parts:[{ text: answer }] }].slice(-40);
+    history = [...history, { role:'user', parts:[{ text: label || text }] }, { role:'model', parts:[{ text: answer }] }].slice(-40);
     store.set('history', history);
   }catch(e){
     const m = e.status === 429 ? 'Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).' : e.status === 400 && /key/i.test(e.message) ? 'La chiave API non è valida. Controllala nelle impostazioni.' : 'Errore: ' + e.message;
@@ -256,6 +348,7 @@ async function ask(text){
 /* ---------- EVENTI ---------- */
 $('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').value.trim(); if (t){ $('txt').value = ''; ask(t); } });
 $('mic').addEventListener('click', listen);
+$('briefBtn').addEventListener('click', () => { unlock(); briefing(); });
 core.addEventListener('click', listen);
 $('voiceBtn').textContent = cfg.voice ? '🔊' : '🔇';
 $('voiceBtn').addEventListener('click', () => { cfg.voice = !cfg.voice; store.set('cfg', cfg); $('voiceBtn').textContent = cfg.voice ? '🔊' : '🔇'; if (!cfg.voice) speechSynthesis.cancel(); });
@@ -271,6 +364,9 @@ $('saveBtn').addEventListener('click', () => {
 $('clearBtn').addEventListener('click', () => { history = []; store.set('history', history); showHistory(); $('dlg').close(); });
 
 showHistory();
+checkReminders(); setInterval(checkReminders, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+briefingOffer();
 if (!cfg.key) setTimeout(() => $('dlg').showModal(), 400);
 }
 </script>
