@@ -77,6 +77,8 @@ main{grid-row:1;display:flex;flex-direction:column;min-height:0;gap:10px;padding
 .batt b{display:block;font:700 18px var(--hud);color:var(--bc);transition:color .6s}
 .batt small{color:var(--dim);font-size:12px;white-space:nowrap}
 .batt.stale{opacity:.7}
+.batt #bbolt{display:none;fill:#fff;stroke:#000;stroke-width:1;stroke-linejoin:round}
+.batt.chg #bbolt{display:inline}
 /* ---------- tema rosso: batteria sotto il 20% ---------- */
 body.low{background:radial-gradient(ellipse at 55% 25%,#4a0b16 0,#250510 45%,#120206 80%)}
 body.low .app,body.low #att,body.low #wake,body.low dialog{filter:hue-rotate(160deg) saturate(1.25)}
@@ -369,8 +371,8 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
     <div class="top">
       <button class="ib panel" id="menuBtn" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
       <div class="status panel"><span>STATO SISTEMA</span><b id="sysState" class="ok"><i class="dot"></i><span>OTTIMALE</span></b></div>
-      <button class="batt panel" id="batt" aria-label="Batteria dell'iPad">
-        <svg viewBox="0 0 36 20" aria-hidden="true"><rect class="bshell" x="1" y="1" width="30" height="18" rx="4.5"/><rect class="bcap" x="32.5" y="6.5" width="2.5" height="7" rx="1.2"/><rect id="bfill" x="3.5" y="3.5" width="0" height="13" rx="2.5"/></svg>
+      <button class="batt panel" id="batt" aria-label="Batteria del dispositivo">
+        <svg viewBox="0 0 36 20" aria-hidden="true"><rect class="bshell" x="1" y="1" width="30" height="18" rx="4.5"/><rect class="bcap" x="32.5" y="6.5" width="2.5" height="7" rx="1.2"/><rect id="bfill" x="3.5" y="3.5" width="0" height="13" rx="2.5"/><path id="bbolt" d="M18 2.5 11 11h4.5L13.5 17.5 21 9h-4.6z"/></svg>
         <span><b id="bPct">—</b><small id="bAge">Batteria</small></span>
       </button>
       <div class="clock"><small id="date"></small><b id="clock">--:--:--</b></div>
@@ -393,7 +395,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.7.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.8.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -788,8 +790,10 @@ async function deviceInfo(){
     rete: navigator.onLine ? 'connesso a Internet' : 'offline',
     app: (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'aperta dalla schermata Home' : 'aperta in Safari',
     lingua: navigator.language, fuso_orario: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ora: new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}), spazio
+    ora: new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}), spazio,
+    batteria: live ? live.b + '%' + (live.charging ? ' (in carica)' : '') + ', letta in tempo reale' : 'non leggibile da questo browser'
   };
+  dalBrowser.dispositivo = devName();
   if (!device) return { dal_browser: dalBrowser, comando_rapido: 'non configurato: batteria e Wi-Fi non disponibili. Suggerisci di creare il comando rapido "Jarvis sveglia" seguendo la guida.' };
   const min = Math.round((Date.now() - device.t) / 60000), d = device.dati;
   return { dal_browser: dalBrowser, comando_rapido: {
@@ -1160,29 +1164,55 @@ async function ask(text, label){
 /* ---------- BATTERIA ---------- */
 const LOW = 20, FRESH = 3*3600e3;   // sotto il 20% tema rosso; dato valido per 3 ore
 let lowAnnounced = store.get('lowAnnounced', 0);
+// Lettura diretta: funziona dove il browser lo permette (Chrome/Edge su computer, Android).
+// Safari (iPad, iPhone, Mac) non la permette: lì il dato arriva dal comando rapido "Jarvis sveglia".
+let live = null;   // { b, charging, t }
+const liveTok = 'live-' + Date.now();
+function devName(){
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Telefono Android' : 'Tablet Android';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  if (/Windows/.test(ua)) return 'PC Windows';
+  if (/CrOS/.test(ua)) return 'Chromebook';
+  return 'Computer';
+}
+if (navigator.getBattery){
+  navigator.getBattery().then(bm => {
+    const up = () => { live = { b: Math.round(bm.level * 100), charging: bm.charging, t: Date.now() }; renderBattery(); renderMon(); };
+    up(); bm.addEventListener('levelchange', up); bm.addEventListener('chargingchange', up);
+  }).catch(() => {});
+}
 function battState(){
+  if (live) return { b: live.b, fresh: true, low: live.b < LOW, src: 'live', charging: live.charging, t: live.t, tok: liveTok };
   const b = pct(devVal('batteria'));
   const fresh = !!device && Date.now() - device.t < FRESH;
-  return { b, fresh, low: b != null && fresh && b < LOW };
+  const c = String(devVal('carica') ?? '').toLowerCase();
+  return { b, fresh, low: b != null && fresh && b < LOW, src: 'short', charging: /^(s[iì]|true|1|in carica)/.test(c), t: device?.t, tok: device?.t };
 }
+const alP = b => (/^(8\d?|11)$/.test(String(b)) ? 'all’' : 'al ') + b;   // «al 15», «all’86»
 function battColor(b){ const k = Math.max(0, Math.min(1, (b - 10) / 80)); return `hsl(${Math.round(k * 120)} 90% 52%)`; }   // ≤10% rosso → 50% giallo → ≥90% verde
 function renderBattery(){
-  const { b, fresh, low } = battState(), el = $('batt');
+  const { b, fresh, low, src, charging, t, tok } = battState(), el = $('batt');
   if (b == null){
-    el.style.setProperty('--bc', '#7f9fba'); $('bfill').setAttribute('width', 0);
-    $('bPct').textContent = '—'; $('bAge').textContent = 'Batteria: nessun dato';
+    el.style.setProperty('--bc', '#3a7db5'); $('bfill').setAttribute('width', 0);
+    $('bPct').textContent = '—'; $('bAge').textContent = devName() + ' · nessun dato';
   } else {
     el.style.setProperty('--bc', battColor(b));
     $('bfill').setAttribute('width', (26 * Math.max(b, 4) / 100).toFixed(1));
     $('bPct').textContent = b + '%';
-    $('bAge').textContent = (fresh ? 'Batteria · ' : 'Vecchio dato · ') + hm(device.t);
+    $('bAge').textContent = src === 'live' ? devName() + (charging ? ' · in carica' : ' · in tempo reale')
+      : (fresh ? 'iPad · ' : 'Vecchio dato · ') + hm(t);
   }
   el.classList.toggle('stale', b != null && !fresh);
+  el.classList.toggle('chg', b != null && !!charging);
+  el.title = b == null ? 'Batteria non disponibile su questo browser' : src === 'live' ? 'Letta direttamente da questo dispositivo' : 'Dal comando rapido Jarvis sveglia';
   document.body.classList.toggle('low', low);
   document.querySelector('meta[name=theme-color]').content = low ? "#120206" : "#000000";
-  if (low && lowAnnounced !== device.t){
-    lowAnnounced = device.t; store.set('lowAnnounced', lowAnnounced);
-    event('Batteria al ' + b + '%: collega il caricabatterie', 'Interfaccia in rosso', 'BATTERIA', 'bad', 'warn');
+  if (low && !charging && lowAnnounced !== tok){
+    lowAnnounced = tok; store.set('lowAnnounced', lowAnnounced);
+    event('Batteria ' + alP(b) + '%: collega il caricabatterie', 'Interfaccia in rosso', 'BATTERIA', 'bad', 'warn');
   }
   renderOv();
 }
@@ -1258,8 +1288,8 @@ function gauge(pct, val, label, color){
 let storagePct = null;
 function renderMon(){
   const today = stats.day === new Date().toDateString() ? stats.today : 0;
-  if (device && Date.now() - device.t < 6*3600e3){
-    const b = pct(devVal('batteria')), l = pct(devVal('luminosità') ?? devVal('luminosita')), v = pct(devVal('volume'));
+  if (live || (device && Date.now() - device.t < 6*3600e3)){
+    const b = battState().b, l = pct(devVal('luminosità') ?? devVal('luminosita')), v = pct(devVal('volume'));
     const bc = b == null ? 'var(--cyan)' : b < 20 ? 'var(--bad)' : b < 50 ? 'var(--warn)' : 'var(--ok)';
     $('gauges').innerHTML =
       gauge((b ?? 0) / 100, b == null ? '—' : b + '%', 'Batteria', bc) +
@@ -1404,9 +1434,10 @@ $('f').addEventListener('submit', e => { e.preventDefault(); const t = $('txt').
 $('wakeBtn').addEventListener('click', wakeUp);
 $('batt').addEventListener('click', () => {
   unlock();
-  const { b, fresh } = battState();
-  if (b == null){ add('Batteria: nessun dato. Safari non può leggere la batteria: avvia Jarvis dal comando rapido "Jarvis sveglia" (o di\' "Ehi Siri, Jarvis sveglia") e il valore comparirà qui.', 'sys'); go('chat'); return; }
-  const t = `Batteria al ${b} per cento, dato delle ${hm(device.t)}.` + (b < LOW ? ' È sotto il 20 per cento: le consiglio di collegare il caricabatterie.' : '') + (fresh ? '' : ' Il dato è vecchio: per aggiornarlo avvii il comando rapido Jarvis sveglia.');
+  const { b, fresh, src, charging, t: when } = battState();
+  if (b == null){ add('Batteria: nessun dato. Su ' + devName() + ' questo browser non lascia leggere la batteria ai siti (Safari non lo permette su iPad, iPhone e Mac). Su iPad avvia Jarvis dal comando rapido "Jarvis sveglia" (o di\' "Ehi Siri, Jarvis sveglia"); su computer puoi aprire Jarvis con Chrome o Edge, che la leggono da soli.', 'sys'); go('chat'); return; }
+  const t = (src === 'live' ? `Batteria del ${devName()} ${alP(b)} per cento` + (charging ? ', in carica.' : '.') : `Batteria ${alP(b)} per cento, dato delle ${hm(when)}.`)
+    + (b < LOW && !charging ? ' È sotto il 20 per cento: le consiglio di collegare il caricabatterie.' : '') + (fresh ? '' : ' Il dato è vecchio: per aggiornarlo avvii il comando rapido Jarvis sveglia.');
   add(t, 'ai'); speak(t);
 });
 $('mic').addEventListener('click', () => { if (conv) setConv(false); listen(true); });
@@ -1479,8 +1510,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.7.0';
+const VERSION = '6.8.0';
 const CHANGELOG = [
+  ['6.8.0', 'Batteria automatica', ['La batteria si legge da sola sul dispositivo che apre Jarvis, dove il browser lo permette (Chrome ed Edge su computer, Android)', 'Fulmine ⚡ quando è in carica e nome del dispositivo sotto la percentuale', 'Su iPad, iPhone e Safari il dato arriva ancora dal comando rapido']],
   ['6.7.0', 'Aggiornamenti', ['Tasto ⤓ in alto per aggiornare Jarvis all’ultima versione', 'Cronologia degli aggiornamenti', 'Avviso automatico quando c’è una versione nuova']],
   ['6.6.0', 'Nuova grafica', ['Sfondo nero e scritte blu']],
   ['6.5.0', 'Sempre in ascolto', ['L’ascolto del nome «Jarvis» parte da solo all’apertura']],
