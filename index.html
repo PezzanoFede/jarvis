@@ -105,8 +105,8 @@ body.low .batt b{animation:blink 1.2s ease-in-out infinite}
 
 /* ---------- griglia del Command Center ---------- */
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
-.p-ov{grid-column:span 3}.p-core{grid-column:span 6}.p-feed{grid-column:span 3}
-.p-mods{grid-column:span 5}.p-time{grid-column:span 4}.p-quick{grid-column:span 3}
+.p-ov{grid-column:span 3}.p-core{grid-column:span 6}.p-time{grid-column:span 3}
+.p-feed,.p-mods,.p-quick{display:none!important}   /* pannelli tolti dall'interfaccia */
 .p-mon{grid-column:span 4}.p-mem{grid-column:span 3}.p-svc{grid-column:span 5}
 
 .ov{display:flex;flex-direction:column;gap:7px}
@@ -425,7 +425,7 @@ h2 small,.coreText small,.coreState,.hudl{font-family:var(--mono)!important;lett
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.11.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.12.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -1602,8 +1602,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.11.0';
+const VERSION = '6.12.0';
 const CHANGELOG = [
+  ['6.12.0', 'Interfaccia più pulita', ['Tolti i pannelli Flusso live, Moduli e Comandi rapidi', 'Agenda di oggi accanto al nucleo']],
   ['6.11.0', 'Stile tecnologico', ['Sfondo completamente nero, anche con la batteria bassa', 'Angoli HUD luminosi sui pannelli e indicatori a rombo', 'Linea di scansione sul nucleo e dati di sistema veri (versione, rete, tempo di attività)', 'Caratteri tecnici per i dati']],
   ['6.10.0', 'Chiave ricordata', ['Link personale: Jarvis si configura da solo e non chiede più la chiave', 'Jarvis chiede al browser di non cancellare i suoi dati']],
   ['6.9.0', 'Batteria iPad sempre aggiornata', ['Nuovo comando rapido «Jarvis batteria» che manda il livello in silenzio, senza aprire Jarvis', 'Jarvis controlla la batteria dell’iPad ogni minuto', 'Codice batteria nelle impostazioni']],
