@@ -1485,5 +1485,43 @@ if (SR && cfg.key && cfg.wakeWord !== false){
 }
 }
 </script>
-</body>
+<!-- ===== BATTERIA JARVIS: inizio ===== -->
+<div id="jv-batt" aria-label="Livello batteria">
+  <div class="jv-corpo"><div class="jv-fill"></div><span class="jv-perc">--%</span></div>
+  <div class="jv-polo"></div>
+</div>
+<style>
+#jv-batt{--jv:hsl(120,85%,50%);position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
+  width:118px;height:52px;z-index:9999;display:none;pointer-events:none}
+#jv-batt .jv-corpo{position:absolute;inset:0 9px 0 0;border:3px solid var(--jv);border-radius:12px;padding:4px;
+  box-shadow:0 0 16px var(--jv);background:#0008;transition:border-color .6s,box-shadow .6s}
+#jv-batt .jv-fill{height:100%;width:0;border-radius:7px;background:linear-gradient(180deg,#fff5,#fff0 55%),var(--jv);
+  transition:width 1.2s cubic-bezier(.2,.8,.2,1),background-color .6s}
+#jv-batt .jv-perc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font:700 20px system-ui,sans-serif;color:#fff;text-shadow:0 1px 5px #000}
+#jv-batt .jv-polo{position:absolute;right:0;top:32%;width:7px;height:36%;background:var(--jv);border-radius:0 5px 5px 0}
+/* Interfaccia rossa sotto il 20% */
+body.jv-allarme{--cyan:#ff4d4d;--cyan2:#ff8a8a;--line:#5a1414;--line2:#801d1d;--ok:#ff4d4d;--panel:#260707cc;--panel2:#330a0a;
+  background:radial-gradient(ellipse at 55% 25%,#4a0b0b 0,#250505 45%,#140303 80%)!important}
+body.jv-allarme::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+  box-shadow:inset 0 0 120px #ff0000aa;animation:jv-pulsa 1.6s ease-in-out infinite}
+@keyframes jv-pulsa{50%{opacity:.35}}
+</style>
+<script>
+(function(){
+  var d=new URLSearchParams(location.search).get("d")||"";
+  var m=d.replace(",",".").match(/-?\d+(\.\d+)?/);
+  if(!m) return;                       // nessun dato: la batteria resta nascosta
+  var v=parseFloat(m[0]);
+  if(v>0&&v<=1&&m[0].indexOf(".")>=0) v*=100;
+  v=Math.max(0,Math.min(100,Math.round(v)));
+  var b=document.getElementById("jv-batt");
+  b.style.display="block";
+  b.style.setProperty("--jv","hsl("+(v*1.2)+",85%,50%)");   // 0% rosso → 100% verde
+  b.querySelector(".jv-perc").textContent=v+"%";
+  setTimeout(function(){b.querySelector(".jv-fill").style.width=v+"%";},150);
+  if(v<20) document.body.classList.add("jv-allarme");
+})();
+</script>
+<!-- ===== BATTERIA JARVIS: fine ===== --></body>
 </html>
