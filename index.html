@@ -88,7 +88,7 @@ body.low .batt b{animation:blink 1.2s ease-in-out infinite}
 .status{display:flex;align-items:center;gap:10px;padding:10px 16px;font:700 11px var(--hud);letter-spacing:.12em;border-radius:12px}
 .status b{display:flex;align-items:center;gap:6px}
 .clock{flex:1;text-align:center;line-height:1.1}
-.clock small{display:block;color:var(--dim);font-size:15px;font-weight:600}
+.clock small{display:block;color:var(--dim);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clock b{font:700 30px var(--hud);color:var(--cyan2);text-shadow:0 0 18px #38d6ff88;letter-spacing:.04em}
 .tools{display:flex;align-items:center;gap:8px}
 .search{display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;height:46px;width:230px;color:var(--dim)}
@@ -246,6 +246,16 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
 .row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .row button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line2);background:#04080d;font-weight:700}
 .row .main{background:var(--cyan);color:#012;border:0}
+#updBtn{position:relative}
+#updBtn.new::after{content:"";position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.updst{margin:10px 0 0;font-size:16px;color:var(--ink)}
+.updst b{color:var(--cyan2)}
+.log{max-height:44vh;overflow:auto;display:grid;gap:8px;margin-top:6px;padding-right:4px}
+.log div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#03070cdd}
+.log div.cur{border-color:var(--cyan);box-shadow:inset 3px 0 0 var(--cyan)}
+.log b{font:700 12px var(--hud);letter-spacing:.1em;color:var(--cyan)}
+.log i{font-style:normal;color:var(--dim);margin-left:8px;font-size:14px}
+.log ul{margin:4px 0 0;padding-left:20px;font-size:15px}
 
 /* ---------- adattamento schermo ---------- */
 @media (max-width:1299px){
@@ -266,7 +276,8 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
   .p-core{grid-column:span 6;min-height:360px;order:-1}
   .status > span{display:none}
   .clock b{font-size:24px}
-  .search{width:150px}
+  .clock small{font-size:13px}
+  .search{width:130px}
   .p-ov,.p-feed,.p-time,.p-quick,.p-mon,.p-mem{grid-column:span 3}
   .p-mods,.p-svc{grid-column:span 6}
   .op div{display:none}
@@ -325,6 +336,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-upd" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
     <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4"/></symbol>
     <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 003 3V4zM15 4a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-3 3V4z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></symbol>
@@ -365,6 +377,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
       <div class="tools">
         <label class="search panel" style="margin:0"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Cerca nella chat…" aria-label="Cerca nella conversazione"></label>
         <button class="ib panel" id="voiceBtn" aria-label="Voce on/off"><svg class="i"><use href="#i-vol"/></svg></button>
+        <button class="ib panel" id="updBtn" aria-label="Aggiornamenti"><svg class="i"><use href="#i-upd"/></svg></button>
         <button class="ib panel" id="setBtn" aria-label="Impostazioni"><svg class="i"><use href="#i-gear"/></svg></button>
         <div class="op panel"><div><b id="opName">Signore</b><small>Operatore</small></div><i id="opInit">S</i></div>
       </div>
@@ -380,7 +393,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.6.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.7.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -463,6 +476,15 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
     <button type="button" id="clearBtn">Cancella memoria chat</button>
     <button type="button" class="main" id="saveBtn">Salva</button>
   </div>
+</dialog>
+
+<dialog id="upd">
+  <h3>AGGIORNAMENTI</h3>
+  <p class="updst" id="updSt"></p>
+  <div class="row"><button type="button" class="main" id="updGo">⟳ Aggiorna all’ultima versione</button></div>
+  <label>Cronologia degli aggiornamenti</label>
+  <div class="log" id="updLog"></div>
+  <div class="row"><button type="button" id="updClose">Chiudi</button></div>
 </dialog>
 
 <script>
@@ -748,7 +770,7 @@ function readShortcut(){
       d.split(/\r?\n|;/).forEach(l => { const i = l.indexOf(':'); if (i > 0) dati[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim(); });
       device = { dati, t: Date.now() }; store.set('device', device);
     }
-    if (d || wake) history.replaceState(null, '', location.pathname);
+    if (d || wake) window.history.replaceState(null, '', location.pathname);
   }catch(e){}
   return wake;
 }
@@ -1334,7 +1356,7 @@ function frame(t){
 function tick(){
   const d = new Date();
   $('clock').textContent = d.toLocaleTimeString('it-IT');
-  $('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('date').textContent = d.toLocaleDateString('it-IT', innerWidth < 1250 ? {weekday:'short',day:'numeric',month:'short'} : {weekday:'long',day:'numeric',month:'long',year:'numeric'});
 }
 async function refreshWeather(){
   $('bCity').textContent = cfg.city || 'Imposta la città';
@@ -1456,6 +1478,54 @@ $('clearBtn').addEventListener('click', () => { history = []; store.set('history
 addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); } });
 
+/* ---------- AGGIORNAMENTI ---------- */
+const VERSION = '6.7.0';
+const CHANGELOG = [
+  ['6.7.0', 'Aggiornamenti', ['Tasto ⤓ in alto per aggiornare Jarvis all’ultima versione', 'Cronologia degli aggiornamenti', 'Avviso automatico quando c’è una versione nuova']],
+  ['6.6.0', 'Nuova grafica', ['Sfondo nero e scritte blu']],
+  ['6.5.0', 'Sempre in ascolto', ['L’ascolto del nome «Jarvis» parte da solo all’apertura']],
+  ['6.4.0', '«Jarvis» avvia la conversazione', ['Dici «Jarvis» e si accende la modalità conversazione']],
+  ['6.3.0', 'Parola di attivazione', ['Il microfono si accende quando senti «Jarvis»']],
+  ['6.2.0', 'Batteria', ['Icona della batteria colorata dal rosso al verde', 'Sotto il 20% tutta l’interfaccia diventa rossa']],
+  ['6.1.0', 'Icona', ['Icona dell’app con il globo olografico']],
+  ['6.0.0', '«Jarvis, sveglia»', ['Rapporto di stato dell’iPad, anche con Siri e il comando rapido']],
+  ['5.0.0', 'Dialogo', ['Conversazione a mani libere', 'Memoria personale', 'Scelta della voce e della velocità']],
+  ['4.0.0', 'Command Center', ['Nuova interfaccia con nucleo olografico e pannelli live']],
+  ['3.0.0', 'Fase 3', ['Foto e documenti', 'Traduzioni con pronuncia', 'Bozze di email e messaggi']],
+  ['2.0.0', 'Fase 2', ['Notizie del giorno', 'Promemoria salvati', 'Briefing mattutino']],
+  ['1.0.0', 'Prima versione', ['Voce e chat con Gemini', 'Meteo, Wikipedia, timer', 'Memoria della conversazione']],
+];
+let latestVer = null;
+function newerThan(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+async function fetchLatest(){
+  try{
+    const r = await fetch(location.pathname + '?controllo=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return null;
+    const m = (await r.text()).match(/const VERSION = '([\d.]+)'/);
+    return m ? m[1] : null;
+  }catch(e){ return null; }
+}
+function renderUpd(){
+  $('updSt').innerHTML = 'Versione installata: <b>' + VERSION + '</b>' +
+    (latestVer && newerThan(latestVer, VERSION) ? '<br>Disponibile: <b>' + latestVer + '</b> — tocca il pulsante qui sotto.' : '');
+  $('updLog').innerHTML = CHANGELOG.map(([v, t, items]) =>
+    `<div class="${v === VERSION ? 'cur' : ''}"><b>v${v}</b><i>${esc(t)}${v === VERSION ? ' · installata' : ''}</i><ul>${items.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>`).join('');
+}
+function markNew(){ $('updBtn').classList.toggle('new', !!(latestVer && newerThan(latestVer, VERSION))); }
+$('updBtn').addEventListener('click', () => { renderUpd(); document.body.classList.remove('menu'); $('upd').showModal(); });
+$('updClose').addEventListener('click', () => $('upd').close());
+$('updGo').addEventListener('click', async () => {
+  const b = $('updGo'); b.disabled = true; b.textContent = 'Controllo…';
+  const v = await fetchLatest(); latestVer = v || latestVer; markNew();
+  if (!v){ $('updSt').innerHTML = 'Versione installata: <b>' + VERSION + '</b><br>Non riesco a controllare: sei connesso a internet?'; }
+  else if (newerThan(v, VERSION)){ $('updSt').innerHTML = 'Trovata la versione <b>' + v + '</b>. Aggiorno…';
+    setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 700); return; }
+  else { $('updSt').innerHTML = 'Versione installata: <b>' + VERSION + '</b><br>✓ Hai già l’ultima versione. Ricarico comunque la pagina…';
+    setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 1200); return; }
+  b.disabled = false; b.textContent = '⟳ Aggiorna all’ultima versione';
+});
+
 /* ---------- AVVIO ---------- */
 applyCfg(); showHistory(); setStatus(idleTxt());
 renderOv(); renderMods(); renderQuick(); renderTimeline(); renderSvc(); renderMon(); renderMem(); renderFeed();
@@ -1473,6 +1543,14 @@ renderBattery(); setInterval(renderBattery, 60000);
 if (woke) $('wake').hidden = false;   // l'iPad richiede un tocco prima di poter parlare
 else if (!cfg.key) setTimeout(openSettings, 500);
 // Jarvis è sempre in ascolto: parte da solo all'apertura (si può spegnere col pulsante «JARVIS» nel globo)
+if (new URLSearchParams(location.search).has('v')) window.history.replaceState(null, '', location.pathname);
+{ const prev = store.get('ver', null);
+  if (prev && prev !== VERSION){ const c = CHANGELOG.find(x => x[0] === VERSION);
+    add('Jarvis è stato aggiornato alla versione ' + VERSION + (c ? ': ' + c[2].join(', ') + '.' : '.'), 'sys');
+    event('Aggiornato alla v' + VERSION, c ? c[1] : 'Nuova versione', 'NUOVO', 'ok', 'upd'); }
+  store.set('ver', VERSION); }
+setTimeout(async () => { latestVer = await fetchLatest(); markNew();
+  if (latestVer && newerThan(latestVer, VERSION)) event('Nuova versione ' + latestVer + ' disponibile', 'Tocca ⤓ in alto per aggiornare', 'NUOVO', 'ok', 'upd'); }, 4000);
 if (SR && cfg.key && cfg.wakeWord !== false){
   setWake(true);
   // al primo tocco: sblocca la voce dell'iPad e, se serve, riaccende il microfono
@@ -1487,4 +1565,3 @@ if (SR && cfg.key && cfg.wakeWord !== false){
 </script>
 </body>
 </html>
-
