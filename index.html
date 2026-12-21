@@ -380,7 +380,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.3.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v6.4.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -689,8 +689,13 @@ function wakeListen(){
   const finish = () => {
     const c = cmd.replace(/^[\s,.!?]+/, '').trim();
     stopWake(); $('txt').value = '';
-    if (!c){ setStatus(idleTxt()); return; }
-    if (/^(sveglia|svegliati)\b/i.test(c)) wakeUp(); else heard(c);
+    if (/^(sveglia|svegliati)\b/i.test(c)){ wakeUp(); return; }
+    // «Jarvis» accende la modalità conversazione
+    setConv(true);
+    if (c){ heard(c); return; }
+    const hi = 'Sì, ' + cfg.name + '?';
+    add(hi, 'ai'); setStatus('Ti ascolto…', 'listen');
+    speak(hi).then(() => relisten());
   };
   r.onstart = () => { wFails = 0; if (coreMode !== 'listen' && !busy) setStatus(idleTxt()); };
   r.onresult = e => {
@@ -701,14 +706,15 @@ function wakeListen(){
         if (!m) continue;
         wPhase = 'cmd'; from = i; cut = m.index + m[0].length;
         beep(); setStatus('Ti ascolto…', 'listen');
-        clearTimeout(wTimer); wTimer = setTimeout(finish, 8000);   // 8 secondi per fare la domanda
+        clearTimeout(wTimer); wTimer = setTimeout(finish, 1500);   // se dopo «Jarvis» non dici altro, parte la conversazione
       }
     }
     if (wPhase !== 'cmd') return;
     let text = '', fin = true;
     for (let i = from; i < e.results.length; i++){ text += e.results[i][0].transcript; fin = e.results[i].isFinal; }
     cmd = text.slice(cut); $('txt').value = cmd.trim();
-    if (fin && cmd.replace(/[\s,.!?]/g, '').length > 1){ clearTimeout(wTimer); wTimer = setTimeout(finish, 700); }
+    const has = cmd.replace(/[\s,.!?]/g, '').length > 1;
+    if (has){ clearTimeout(wTimer); wTimer = setTimeout(finish, fin ? 700 : 2500); }
   };
   r.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){
@@ -1390,7 +1396,7 @@ $('hotBtn').addEventListener('click', () => {
   if (!SR){ add('Questo browser non permette l’ascolto continuo. Usa il pulsante PARLA A JARVIS.', 'sys'); return; }
   if (!wakeOn && !cfg.key){ add('Prima inserisci la chiave API Gemini nelle impostazioni.', 'sys'); openSettings(); return; }
   setWake(!wakeOn);
-  if (wakeOn) event('Sempre in ascolto: di’ «Jarvis» e poi la domanda', 'Il microfono resta acceso', 'ASCOLTO', 'ok', 'mic');
+  if (wakeOn) event('Sempre in ascolto: di’ «Jarvis» per iniziare una conversazione', 'Il microfono resta acceso', 'ASCOLTO', 'ok', 'mic');
 });
 $('rate').addEventListener('input', e => $('rateVal').textContent = Number(e.target.value).toFixed(2) + '×');
 $('testVoice').addEventListener('click', () => {
