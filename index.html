@@ -347,11 +347,11 @@ h2 small,.coreText small,.coreState,.hudl{font-family:var(--mono)!important;lett
 .coreBtns{left:0;right:0;top:6px;max-width:none;justify-content:center}
 .sub{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(720px,calc(100% - 28px));margin:0;background:transparent;border:0;text-align:center;padding:6px 10px;z-index:2;text-shadow:0 0 10px #000,0 0 4px #000}
 #orbit{position:absolute;inset:0;pointer-events:none;z-index:1}
-.oi{position:absolute;left:0;top:0;width:170px;margin:-24px 0 0 -85px;text-align:center;line-height:1.15;will-change:transform,opacity}
+.oi{position:absolute;left:0;top:0;width:170px;margin:0 0 0 -85px;transform-origin:50% 0;text-shadow:0 0 6px #000,0 0 3px #000;text-align:center;line-height:1.15;will-change:transform,opacity}
 .oi small{display:block;font:500 10px var(--mono);letter-spacing:.22em;color:var(--dim)}
 .oi b{display:block;font:700 17px var(--hud);color:var(--cyan2);text-shadow:0 0 12px #38d6ff88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .oi span{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.oi::before{content:"";display:block;width:6px;height:6px;margin:0 auto 4px;transform:rotate(45deg);border:1px solid var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.oi::before{display:none}
 .oi.big b{font-size:24px}
 .oi.click{pointer-events:auto;cursor:pointer}
 .oi .mb{display:inline-block;vertical-align:middle;width:30px;height:14px;border:1.5px solid var(--bc);border-radius:3px;margin-right:6px;position:relative;padding:1.5px}
@@ -373,9 +373,17 @@ main{grid-column:1;padding:10px 10px 0!important}
 .top .coreBtns{position:static;display:flex;gap:8px;margin:0 auto;max-width:none}
 @media (max-width:900px){.top .coreBtns .convBtn{padding:0 10px;font-size:9px}}
 @media (max-width:700px){.top{flex-wrap:wrap}.top .coreBtns{order:3;width:100%;justify-content:center}}
+
+/* ---------- v6.17: sfondo «vetro scuro» su una foto ---------- */
+#bgPhoto{position:fixed;inset:0;z-index:-1;background:#000 center/cover no-repeat;display:none}
+#bgPhoto::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dim-bg,.6));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body.glass{background:transparent}
+body.glass #bgPhoto{display:block}
+body.glass .bottom .panel,body.glass .talk{background:rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
+<div id="bgPhoto" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -467,7 +475,7 @@ main{grid-column:1;padding:10px 10px 0!important}
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.16.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.17.0 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div class="sub" id="sub"></div>
           </div>
@@ -550,6 +558,11 @@ main{grid-column:1;padding:10px 10px 0!important}
   <small id="battUrl" style="word-break:break-all;color:var(--dim)"></small>
   <label for="styleSel">Personalità di Jarvis</label>
   <select id="styleSel"><option value="ironico">Maggiordomo ironico</option><option value="classico">Classico (serio)</option></select>
+  <label for="bgSel">Sfondo</label>
+  <div class="voicebox"><select id="bgSel"><option value="nero">Nero</option><option value="foto">Vetro scuro sulla mia foto</option></select><button type="button" id="bgPick">Scegli foto</button></div>
+  <input type="file" id="bgFile" accept="image/*" hidden>
+  <label for="bgDim">Oscuramento del vetro</label>
+  <input id="bgDim" type="range" min="0.3" max="0.9" step="0.05">
   <label for="coreColor">Colore del nucleo</label>
   <select id="coreColor"><option value="blu">Blu (come l’interfaccia)</option><option value="oro">Oro (come nel film)</option></select>
   <label for="model">Modello</label>
@@ -1511,13 +1524,62 @@ const sphereObs = new ResizeObserver(() => { sizeSphere(); drawStars(); });
 sphereObs.observe(sph); sphereObs.observe($('stars'));
 
 let orbitEls = [];
+// orbite degli «elettroni»: inclinazione sullo schermo, schiacciamento, dimensione relativa, velocità
+const ORBITS = [
+  { phi: 0,     e: .30, s: 1,   sp:  .000050 },
+  { phi: 1.05,  e: .26, s: .95, sp: -.000038 },
+  { phi: -1.05, e: .26, s: .98, sp:  .000044 },
+  { phi: 1.5708, e: .34, s: .88, sp: -.000032 }
+];
+// in orizzontale le orbite sono meno inclinate, così restano larghe e leggibili
+const ORBITS_WIDE = [
+  { phi: 0,    e: .30, s: 1,   sp:  .000050 },
+  { phi: .55,  e: .30, s: .86, sp: -.000038 },
+  { phi: -.55, e: .30, s: .93, sp:  .000044 },
+  { phi: 0,    e: .62, s: .66, sp: -.000032 }
+];
+function orbitGeo(w, half, R){
+  return (w > half * 2.4 ? ORBITS_WIDE : ORBITS).map(o => {
+    const c = Math.cos(o.phi), sn = Math.sin(o.phi);
+    const maxW = (w/2 - 78) / Math.sqrt(c*c + o.e*o.e*sn*sn), maxH = (half - 22) / Math.sqrt(sn*sn + o.e*o.e*c*c);
+    const rx = Math.max(R*1.5, Math.min(maxW, maxH, R*3.2) * o.s);
+    return { ...o, c, sn, rx, ry: rx * o.e };
+  });
+}
+function orbitPt(O, a, cx, cy){ const ca = Math.cos(a)*O.rx, sa = Math.sin(a)*O.ry; return [cx + ca*O.c - sa*O.sn, cy + ca*O.sn + sa*O.c, Math.sin(a)]; }
+function drawOrbits(geo, el, cx, cy, front, pal, t){
+  sg.lineWidth = 1;
+  for (const O of geo){
+    sg.beginPath(); let on = false;
+    for (let i = 0; i <= 96; i++){
+      const a = i/96*Math.PI*2, p = orbitPt(O, a, cx, cy);
+      if ((p[2] >= 0) === front){ if (!on){ sg.moveTo(p[0], p[1]); on = true; } else sg.lineTo(p[0], p[1]); } else on = false;
+    }
+    sg.strokeStyle = `rgba(${pal.c},${front ? .32 : .12})`; sg.stroke();
+  }
+  sg.globalCompositeOperation = 'lighter';
+  for (const E of el){
+    if ((E.z >= 0) !== front) continue;
+    const O = geo[E.o];
+    // scia della cometa
+    for (let k = 1; k <= 14; k++){
+      const p = orbitPt(O, E.a - Math.sign(O.sp) * k * .035, cx, cy);
+      sg.fillStyle = `rgba(${pal.c},${(.5 - k*.033) * (front ? 1 : .4)})`; sg.beginPath(); sg.arc(p[0], p[1], Math.max(.5, 3.4 - k*.2), 0, 7); sg.fill();
+    }
+    const r = front ? 9 : 6, g = sg.createRadialGradient(E.x, E.y, 0, E.x, E.y, r*2.4);
+    g.addColorStop(0, `rgba(255,255,255,${front ? 1 : .5})`); g.addColorStop(.25, `rgba(${pal.h},${front ? .9 : .4})`); g.addColorStop(1, 'transparent');
+    sg.fillStyle = g; sg.beginPath(); sg.arc(E.x, E.y, r*2.4, 0, 7); sg.fill();
+  }
+  sg.globalCompositeOperation = 'source-over';
+}
 function frame(t){
   const dt = Math.min(50, t - tPrev); tPrev = t;
   const speed = { idle:.00022, listen:.0005, think:.0024, speak:.0007 }[coreMode] || .00022;
   rot += dt * speed;
   const w = SW, h = SH; if (!w){ requestAnimationFrame(frame); return; }
   const top = 8, bot = 52, cx = w/2, cy = (top + h - bot) / 2, half = (h - top - bot) / 2;
-  let R = Math.max(70, Math.min(w*0.23, (half - 24) / 1.36));
+  let R = Math.max(60, Math.min(w*0.19, (half - 24) / (w > half * 2.4 ? 1.9 : 1.55)));
+  const R0 = R;
   if (coreMode === 'listen') R *= 1 + 0.04*Math.sin(t/120);
   if (coreMode === 'speak') R *= 1 + 0.035*Math.sin(t/70)*Math.sin(t/190);
   const pal = document.body.classList.contains('low') ? PAL.blu : (PAL[cfg.coreColor] || PAL.blu);
@@ -1525,6 +1587,12 @@ function frame(t){
   const tilt = 0.32, ca = Math.cos(rot), sa = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
   const P = (x, y, z) => { const x1 = x*ca + z*sa, z1 = -x*sa + z*ca; const y2 = y*ct - z1*st, z2 = y*st + z1*ct; return [cx + x1*R, cy + y2*R, z2]; };
   sg.clearRect(0, 0, w, h);
+  // elettroni: posizioni di questo fotogramma
+  const geo = orbitGeo(w, half, R0), elec = orbitEls.map((el, i) => {
+    const O = geo[i % geo.length], a = (reduce ? 0 : t * O.sp) + (i >= geo.length ? Math.PI : 0) + (i % geo.length) * Math.PI / 2 + .5, p = orbitPt(O, a, cx, cy);
+    return { el, o: i % geo.length, a, x: p[0], y: p[1], z: p[2] };
+  });
+  drawOrbits(geo, elec, cx, cy, false, pal, t);
   sg.globalCompositeOperation = 'lighter';
   // bagliore di fondo
   let g = sg.createRadialGradient(cx, cy, 0, cx, cy, R*1.8);
@@ -1611,16 +1679,13 @@ function frame(t){
   sg.strokeStyle = ring + '.95)'; sg.lineWidth = 3;
   const ha = -rot*3; sg.beginPath(); sg.arc(cx, cy, RR + 10, ha, ha + .9); sg.stroke();
   sg.beginPath(); sg.arc(cx, cy, RR + 10, ha + Math.PI, ha + Math.PI + .5); sg.stroke();
-  // informazioni in orbita
-  if (orbitEls.length){
-    const n = orbitEls.length, rx = Math.max(R*1.6, Math.min(w/2 - 82, R*3)), ry = Math.max(R*1.2, Math.min(half - 26, R*2.6));
-    const base = reduce ? 0 : t * 0.000045;
-    orbitEls.forEach((el, i) => {
-      const a = base + i * Math.PI * 2 / n, depth = (Math.sin(a) + 1) / 2;
-      const x = cx + Math.cos(a)*rx, y = cy + Math.sin(a)*ry, sc = .78 + depth*.3;
-      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(3)})`;
-      el.style.opacity = (.45 + depth*.55).toFixed(2);
-    });
+  // elettroni davanti e loro etichette
+  drawOrbits(geo, elec, cx, cy, true, pal, t);
+  for (const E of elec){
+    const d = (E.z + 1) / 2, sc = .72 + d*.36;
+    E.el.style.transform = `translate(${E.x.toFixed(1)}px,${(E.y + 14).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    E.el.style.opacity = (.18 + d*.82).toFixed(2);
+    E.el.style.zIndex = E.z >= 0 ? 2 : 0;
   }
   if (reduce) setTimeout(() => requestAnimationFrame(frame), 1000); else requestAnimationFrame(frame);
 }
@@ -1652,6 +1717,27 @@ function renderOrbit(){
   setO('sys', 'v' + VERSION, (navigator.onLine ? 'Online' : 'Offline') + ' · ' + $('hudUp').textContent);
 }
 buildOrbit();
+
+/* ---------- SFONDO: vetro scuro sulla foto scelta ---------- */
+function applyBg(){
+  const img = cfg.bg === 'foto' ? store.get('bg', '') : '';
+  document.body.classList.toggle('glass', !!img);
+  $('bgPhoto').style.backgroundImage = img ? `url("${img}")` : '';
+  $('bgPhoto').style.setProperty('--dim-bg', cfg.bgDim || .6);
+}
+$('bgPick').addEventListener('click', () => $('bgFile').click());
+$('bgSel').addEventListener('change', () => { if ($('bgSel').value === 'foto' && !store.get('bg', '')) $('bgFile').click(); else { cfg.bg = $('bgSel').value; applyBg(); } });
+$('bgDim').addEventListener('input', () => { cfg.bgDim = Number($('bgDim').value); applyBg(); });
+$('bgFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try{
+    const bmp = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    let url = c.toDataURL('image/jpeg', .75); if (url.length > 2.5e6) url = c.toDataURL('image/jpeg', .5);
+    store.set('bg', url); cfg.bg = 'foto'; $('bgSel').value = 'foto'; applyBg();
+  }catch(err){ add('Non riesco a usare questa immagine come sfondo: è troppo grande per la memoria del browser. Provane una più piccola.', 'sys'); }
+});
 (() => { const cb = document.querySelector('.coreBtns'), tn = document.querySelector('.topnav'); if (cb && tn) tn.after(cb); })();
 
 /* ---------- OROLOGIO, METEO, NOTIZIE ---------- */
@@ -1680,7 +1766,7 @@ function renderFacts(){
     : '<p class="empty" style="margin:0">Ancora niente. Di’ a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
 }
 function openSettings(){
-  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu'; $('styleSel').value = cfg.style || 'ironico';
+  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu'; $('bgSel').value = cfg.bg === 'foto' && store.get('bg', '') ? 'foto' : 'nero'; $('bgDim').value = cfg.bgDim || .6; $('styleSel').value = cfg.style || 'ironico';
   $('battCode').value = cfg.battCode; $('battUrl').textContent = battPublishUrl() + '[Livello batteria]';
   voiceOptions(); renderFacts();
   document.body.classList.remove('menu'); $('dlg').showModal();
@@ -1771,7 +1857,7 @@ $('setBtn').addEventListener('click', openSettings);
 $('saveBtn').addEventListener('click', () => {
   const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
-  cfg.coreColor = $('coreColor').value; cfg.style = $('styleSel').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
+  cfg.coreColor = $('coreColor').value; cfg.bg = $('bgSel').value; cfg.bgDim = Number($('bgDim').value) || .6; applyBg(); cfg.style = $('styleSel').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
   cfg.battCode = $('battCode').value.trim().replace(/[^\w-]/g, '') || cfg.battCode;
   cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value) || 1.05; pickVoice();
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
@@ -1797,8 +1883,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.16.0';
+const VERSION = '6.17.0';
 const CHANGELOG = [
+  ['6.17.0', 'Elettroni e vetro scuro', ['Le informazioni girano attorno al nucleo come elettroni, su orbite inclinate con la scia', 'Sfondo «vetro scuro» su una tua foto, con oscuramento regolabile (Impostazioni › Sfondo)']],
   ['6.16.0', 'Maggiordomo ironico', ['Jarvis risponde con l’ironia garbata di un maggiordomo inglese', 'Saluti, congedi, promemoria e avvisi con battute sempre diverse', 'Personalità a scelta in Impostazioni: ironico o classico']],
   ['6.15.0', 'Nucleo realistico', ['Nucleo olografico in 3D con migliaia di particelle su più strati', 'Tracce di circuito, scansione luminosa e alone morbido', 'Il cuore pulsa quando Jarvis parla']],
   ['6.14.0', 'Nucleo più grande', ['Tolta la barra laterale: Nucleo, Conversazione e Promemoria sono in alto a sinistra', 'Nucleo più grande', 'Pulsanti «Jarvis» e Conversazione nella barra in alto']],
@@ -1864,6 +1951,7 @@ function renderHud(){
 }
 renderHud(); setInterval(renderHud, 1000);
 renderOrbit(); setInterval(renderOrbit, 1000);
+applyBg();
 
 /* ---------- AVVIO ---------- */
 applyCfg(); showHistory(); setStatus(idleTxt());
