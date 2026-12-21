@@ -344,7 +344,7 @@ dialog input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;bord
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v4.0.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small>v5.0.0 · GEMINI</small></div>
             <div class="sub" id="sub"></div>
           </div>
 
@@ -1145,7 +1145,7 @@ function voiceOptions(){
 }
 function renderFacts(){
   $('facts').innerHTML = facts.length ? facts.map((f, i) => `<div><span>${esc(f)}</span><button type="button" data-fact="${i}" aria-label="Dimentica">✕</button></div>`).join('')
-    : '<p class="empty" style="margin:0">Ancora niente. Di' a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
+    : '<p class="empty" style="margin:0">Ancora niente. Di’ a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
 }
 function openSettings(){
   $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model;
