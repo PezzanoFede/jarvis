@@ -545,7 +545,7 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.20.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.20.1 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div id="deck"></div>
             <div class="sub" id="sub"></div>
@@ -1828,11 +1828,14 @@ buildOrbit();
 // Misure stimate a occhio dal video (metri). x: da ovest a est, z: da nord a sud, y: altezza.
 const ROOM = { W: 7.6, D: 6.0, H: 2.7 };
 const ZONES = {
-  soggiorno: { name: 'Soggiorno', poly: [[4.6,0],[7.6,0],[7.6,6],[0,6],[0,2.4],[4.6,2.4]], lab: [4.6, 4.2] },
-  cucina:    { name: 'Cucina',    poly: [[0,0],[4.6,0],[4.6,2.4],[0,2.4]], lab: [2.3, 1.2] }
+  soggiorno: { name: 'Soggiorno', poly: [[0,0],[7.6,0],[7.6,6],[2.6,6],[2.6,2.2],[0,2.2]], lab: [5.0, 3.0] },
+  cucina:    { name: 'Cucina',    poly: [[0,2.2],[2.6,2.2],[2.6,6],[0,6]], lab: [1.3, 4.1] }
 };
 const OPENINGS = [ // parete, da, a, y0, y1, tipo
-  ['n', 5.0, 5.9, 0, 2.1, 'Ingresso'], ['w', 1.4, 2.2, 0, 2.1, 'Porta'], ['e', 2.2, 3.2, 1.0, 2.2, 'Finestra'], ['s', 5.9, 6.9, 1.0, 2.2, 'Finestra']
+  // ricostruite seguendo il giro del video: cucina → porta d'ingresso → finestra con il mobile TV →
+  // portafinestra con le tende → divano e albero → porta interna in legno → di nuovo la cucina
+  ['w', .5, 1.4, 0, 2.1, 'Ingresso'], ['n', 2.8, 4.1, .9, 2.2, 'Finestra'], ['e', .5, 2.8, 0, 2.3, 'Portafinestra'],
+  ['s', 3.0, 3.9, 0, 2.1, 'Porta'], ['s', .7, 1.3, 1.6, 2.2, 'Finestrino cucina']
 ];
 let clima = Object.assign({ soggiorno: { set: 21, mode: 'off' }, cucina: { set: 20, mode: 'off' }, sel: 'soggiorno', sensor: {} }, store.get('clima', {}));
 const saveClima = () => store.set('clima', clima);
@@ -1886,7 +1889,7 @@ function drawPlan(t){
   for (const [w, a, b, y0, y1, tipo] of OPENINGS){
     const o = w === 'n' || w === 'w' ? -T - .01 : T + .01;
     const pts = wallPts(w, a, b, y0, y1).map(([x, y, z]) => w === 'n' || w === 's' ? [x, y, z + o] : [x + o, y, z]);
-    const win = tipo === 'Finestra', F = win ? 'rgba(170,230,255,.16)' : 'rgba(255,200,120,.12)', S = win ? 'rgba(190,240,255,.95)' : 'rgba(255,210,140,.9)';
+    const win = /finestr/i.test(tipo), F = win ? 'rgba(170,230,255,.16)' : 'rgba(255,200,120,.12)', S = win ? 'rgba(190,240,255,.95)' : 'rgba(255,210,140,.9)';
     quad(list, pts, F, S, 1.6); quad(list, wallPts(w, a, b, y0, y1), F, S, 1.2);
   }
   list.sort((a, b) => b.d - a.d);
@@ -2225,8 +2228,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.20.0';
+const VERSION = '6.20.1';
 const CHANGELOG = [
+  ['6.20.1', 'Porte e finestre al posto giusto', ['Porta d’ingresso, finestra, portafinestra, porta interna e finestrino della cucina rimessi dove sono nel video', 'La cucina ora è la nicchia accanto all’ingresso']],
   ['6.20.0', 'Planimetria dall’alto', ['Nella planimetria restano solo i muri e il perimetro della stanza, senza mobili', 'Vista dall’alto di partenza e rotazione libera a 360°: sopra, di lato e da sotto', 'Pulsanti rapidi Dall’alto, 3D, Di lato e Da sotto']],
   ['6.19.0', 'Casa in 3D', ['Planimetria 3D olografica del soggiorno con cucina, ricostruita dal video', 'Controllo della temperatura per zona (soggiorno e cucina), anche a voce', 'Temperatura vera da un sensore tramite comando rapido, se ce l’hai']],
   ['6.18.0', 'Laboratorio olografico', ['Console di pannelli olografici trasparenti disposti ad arco: meteo, agenda, conversazione, notizie, sistema e cervello AI', 'Pavimento a griglia in prospettiva, luci sospese e cono di luce del proiettore sotto il nucleo', 'Gli elettroni restano come luci in orbita attorno al nucleo']],
