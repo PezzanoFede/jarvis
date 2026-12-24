@@ -426,6 +426,25 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
   .hp .big{font-size:24px}.hp .hgauge svg{width:58px;height:58px}
 }
 @media (max-width:700px){#deck{grid-template-columns:repeat(2,minmax(0,1fr))}.hp{transform:none;-webkit-box-reflect:none}}
+
+/* ---------- v6.19: casa, planimetria 3D e clima ---------- */
+#v-casa.on{height:100%}
+.casa{position:relative;height:100%;min-height:460px}
+#plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.casa-tip{position:absolute;left:14px;top:6px;font:11px var(--mono);letter-spacing:.14em;color:var(--dim);pointer-events:none}
+.clima{position:absolute;right:12px;top:30px;width:270px;padding:12px 14px;border:1px solid rgba(56,214,255,.55);border-radius:6px;background:linear-gradient(180deg,rgba(30,140,200,.22),rgba(5,30,55,.5));box-shadow:0 0 22px rgba(56,214,255,.25),inset 0 0 24px rgba(56,214,255,.12);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.clima h3{margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.2em;color:var(--cyan2)}
+.cz-zones,.cz-modes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.cz-modes{grid-template-columns:repeat(3,1fr);margin-top:10px}
+.clima button{min-height:40px;border:1px solid var(--line2,#1d5a85);border-radius:6px;background:rgba(0,0,0,.4);color:var(--ink);font:600 13px var(--txt)}
+.clima button.on{background:var(--cyan);color:#021;border-color:var(--cyan);box-shadow:0 0 14px #38d6ff88}
+.clima [data-m="caldo"].on{background:#ff9a3c;border-color:#ff9a3c;box-shadow:0 0 14px #ff9a3c88}
+.cz-temp{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;margin-top:10px;text-align:center}
+.cz-temp button{font-size:26px;min-height:48px}
+.cz-temp b{display:block;font:700 34px var(--hud);color:#bff3ff;text-shadow:0 0 14px #38d6ffaa}
+.cz-temp small{font-size:12px;color:var(--dim)}
+.cz-info{margin-top:10px;font-size:13px;line-height:1.5;color:var(--dim)}.cz-info b{color:var(--ink)}
+@media (max-width:900px){.clima{left:12px;right:12px;top:auto;bottom:8px;width:auto;display:grid;grid-template-columns:1fr 1fr;column-gap:12px}.clima h3,.cz-info{grid-column:1/-1}.cz-temp{margin-top:0}.cz-modes{grid-column:1/-1}.cz-zones{align-self:center}}
 </style>
 </head>
 <body>
@@ -434,6 +453,7 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5"/></symbol>
     <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
     <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
@@ -500,7 +520,7 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
         <span><b id="bPct">—</b><small id="bAge">Batteria</small></span>
       </button>
       <div class="clock"><small id="date"></small><b id="clock">--:--:--</b></div>
-      <nav class="topnav" aria-label="Sezioni"><button class="ib on" data-view="home" aria-label="Nucleo"><svg class="i"><use href="#i-home"/></svg></button><button class="ib" data-view="chat" aria-label="Conversazione"><svg class="i"><use href="#i-chat"/></svg></button><button class="ib" data-view="tasks" aria-label="Promemoria"><svg class="i"><use href="#i-task"/></svg></button></nav>
+      <nav class="topnav" aria-label="Sezioni"><button class="ib on" data-view="home" aria-label="Nucleo"><svg class="i"><use href="#i-home"/></svg></button><button class="ib" data-view="chat" aria-label="Conversazione"><svg class="i"><use href="#i-chat"/></svg></button><button class="ib" data-view="tasks" aria-label="Promemoria"><svg class="i"><use href="#i-task"/></svg></button><button class="ib" data-view="casa" aria-label="Casa e clima"><svg class="i"><use href="#i-house"/></svg></button></nav>
       <div class="tools">
         <label class="search panel" style="margin:0"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Cerca nella chat…" aria-label="Cerca nella conversazione"></label>
         <button class="ib panel" id="voiceBtn" aria-label="Voce on/off"><svg class="i"><use href="#i-vol"/></svg></button>
@@ -522,7 +542,7 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
             <canvas id="sphere" aria-label="Nucleo di Jarvis: tocca per parlare" role="button"></canvas>
             <div class="coreBtns"><button class="convBtn" id="hotBtn" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span id="hotTxt">«JARVIS»: OFF</span></button><button class="convBtn" id="convBtn" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg><span id="convTxt">CONVERSAZIONE: OFF</span></button></div>
             <div class="coreState"><i class="dot" id="coreDot"></i><span id="coreTxt">IN ATTESA</span></div>
-            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.18.0 · GEMINI</small></div>
+            <div class="coreText"><b>JARVIS</b><span>AI CORE</span><small id="verTxt">v6.19.0 · GEMINI</small></div>
             <div id="orbit" aria-hidden="true"></div>
             <div id="deck"></div>
             <div class="sub" id="sub"></div>
@@ -550,6 +570,19 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
       </section>
 
       <!-- PROMEMORIA -->
+      <section class="view" id="v-casa">
+        <div class="casa">
+          <canvas id="plan" aria-label="Planimetria 3D del soggiorno: trascina per ruotare, tocca una zona per sceglierla"></canvas>
+          <div class="casa-tip">TRASCINA PER RUOTARE · PIZZICA PER LO ZOOM · TOCCA UNA ZONA</div>
+          <div class="clima" id="clima">
+            <h3>CLIMA · <span id="czName">Soggiorno</span></h3>
+            <div class="cz-zones"><button data-z="soggiorno">Soggiorno</button><button data-z="cucina">Cucina</button></div>
+            <div class="cz-temp"><button id="cMinus" aria-label="Meno mezzo grado">−</button><div><b id="cSet">21.0°</b><small>temperatura desiderata</small></div><button id="cPlus" aria-label="Più mezzo grado">+</button></div>
+            <div class="cz-modes"><button data-m="caldo">Caldo</button><button data-m="freddo">Freddo</button><button data-m="off">Spento</button></div>
+            <div class="cz-info" id="cInfo"></div>
+          </div>
+        </div>
+      </section>
       <section class="view" id="v-tasks">
         <div class="panel">
           <h2>Promemoria</h2>
@@ -611,6 +644,8 @@ body.glass .hp{background:linear-gradient(180deg,rgba(30,140,200,.28),rgba(5,30,
   <input type="file" id="bgFile" accept="image/*" hidden>
   <label for="bgDim">Oscuramento del vetro</label>
   <input id="bgDim" type="range" min="0.3" max="0.9" step="0.05">
+  <label for="climaSc">Clima di casa</label>
+  <select id="climaSc"><option value="">Solo planimetria</option><option value="1">Avvia il comando rapido «Jarvis clima»</option></select>
   <label for="coreColor">Colore del nucleo</label>
   <select id="coreColor"><option value="blu">Blu (come l’interfaccia)</option><option value="oro">Oro (come nel film)</option></select>
   <label for="model">Modello</label>
@@ -733,6 +768,7 @@ function go(v){
   document.body.classList.remove('menu');
   if (v === 'chat') log.scrollTop = log.scrollHeight;
   if (v === 'tasks') renderRemList();
+  if (v === 'casa') startPlan();
 }
 
 /* ---------- VOCE (sintesi) ---------- */
@@ -999,6 +1035,8 @@ function wakeUp(){
 
 /* ---------- STRUMENTI che Jarvis può usare ---------- */
 const tools = [{ functionDeclarations: [
+  { name:'clima', description:'Legge o imposta la temperatura di casa nella planimetria 3D (zone: soggiorno, cucina, tutta). Senza gradi né modalità restituisce lo stato: temperature impostate, modalità, sensori e temperatura esterna.',
+    parameters:{ type:'OBJECT', properties:{ zona:{type:'STRING', description:'soggiorno, cucina oppure tutta'}, gradi:{type:'NUMBER', description:'Temperatura desiderata in gradi, da 16 a 28'}, modalita:{type:'STRING', description:'caldo, freddo oppure spento'} } } },
   { name:'meteo', description:'Meteo attuale e previsioni dei prossimi giorni per una città',
     parameters:{ type:'OBJECT', properties:{ citta:{type:'STRING', description:'Nome della città'} }, required:['citta'] } },
   { name:'wikipedia', description:'Cerca un riassunto su Wikipedia in italiano',
@@ -1092,6 +1130,13 @@ async function runTool(name, a){
       return { ok:true, cancellati: n - facts.length };
     }
     if (name === 'info_ipad') return await deviceInfo();
+    if (name === 'clima'){
+      const z = ZONES[(a.zona || '').toLowerCase()] || (a.zona || '').toLowerCase() === 'tutta' ? (a.zona || '').toLowerCase() : clima.sel;
+      const mode = { caldo:'caldo', riscaldamento:'caldo', freddo:'freddo', raffrescamento:'freddo', spento:'off', off:'off' }[(a.modalita || '').toLowerCase()];
+      if (a.gradi != null || mode) setClima(z, a.gradi != null ? Number(a.gradi) : null, mode);
+      return { zone: Object.keys(ZONES).map(k => ({ zona: k, impostata: clima[k].set, modalita: clima[k].mode, sensore: (clima.sensor[k] || clima.sensor.tutta)?.temp ?? 'nessun sensore' })),
+        esterno: weatherNow ? weatherNow.ora.temperatura : 'sconosciuto', impianto: cfg.climaShortcut ? 'comando rapido Jarvis clima attivo' : 'nessun impianto collegato: la modifica vale solo nella planimetria' };
+    }
     if (name === 'pronuncia'){ toPronounce.push({ testo:a.testo, lingua:a.lingua }); return { ok:true }; }
     if (name === 'bozza'){ draftCard(a); return { ok:true, mostrata_a_schermo:true }; }
     if (name === 'timer'){
@@ -1285,6 +1330,7 @@ function systemPrompt(){
    + `Se l'utente dice "buongiorno" o chiede il briefing, usa meteo, promemoria_elenco e notizie insieme. `
    + `Se ricevi una foto o un documento, leggilo con attenzione: testi, scontrini, bollette, etichette, cartelli, schemi. Riassumi l'essenziale e rispondi alla domanda. `
    + `Per le traduzioni scrivi la traduzione nella risposta e, se è una frase da dire, usa anche lo strumento pronuncia con il codice lingua giusto. `
+   + `Per la temperatura e il riscaldamento di casa usa lo strumento clima; se non c'è un impianto collegato, dillo con garbo. `
    + `Se l'utente chiede qualcosa sul suo iPad (batteria, sistema, Wi-Fi, luminosità, volume, schermo), usa lo strumento info_ipad. `
    + `Quando l'utente chiede di scrivere un'email o un messaggio, usa lo strumento bozza con il testo completo; nella risposta a voce di' solo che la bozza è pronta, senza rileggerla tutta.`;
 }
@@ -1774,6 +1820,189 @@ function renderOrbit(){
 }
 buildOrbit();
 
+/* ---------- CASA: planimetria 3D del soggiorno e clima ---------- */
+// Misure stimate a occhio dal video (metri). x: da ovest a est, z: da nord a sud, y: altezza.
+const ROOM = { W: 7.6, D: 6.0, H: 2.7 };
+const ZONES = {
+  soggiorno: { name: 'Soggiorno', poly: [[4.6,0],[7.6,0],[7.6,6],[0,6],[0,2.4],[4.6,2.4]], lab: [4.6, 4.2] },
+  cucina:    { name: 'Cucina',    poly: [[0,0],[4.6,0],[4.6,2.4],[0,2.4]], lab: [2.3, 1.2] }
+};
+const BOXES = [ // etichetta, x0, z0, x1, z1, y0, y1
+  [null, .4, 0, 3.6, .6, 0, .9], [null, .4, 0, 3.6, .35, 1.5, 2.2], ['Cappa', 2.0, 0, 2.6, .45, 1.55, 1.95],
+  ['Frigo', 3.6, 0, 4.3, .7, 0, 1.9], ['Penisola', .6, 1.5, 3.0, 2.1, 0, .9],
+  ['Tavolo', 2.4, 2.8, 3.4, 5.0, .7, .76], [null, 2.45, 2.85, 2.5, 2.9, 0, .7], [null, 3.3, 2.85, 3.35, 2.9, 0, .7], [null, 2.45, 4.9, 2.5, 4.95, 0, .7], [null, 3.3, 4.9, 3.35, 4.95, 0, .7],
+  ['Divano', 0, 3.0, .95, 5.4, 0, .45], [null, 0, 3.0, .25, 5.4, .45, .85], [null, 0, 2.85, .95, 3.0, 0, .6], [null, 0, 5.4, .95, 5.55, 0, .6],
+  ['TV', 3.9, 5.93, 5.3, 6.0, 1.0, 1.75], ['Mobile TV', 3.7, 5.6, 5.6, 6.0, 0, .45], [null, 3.6, 5.75, 5.6, 6.0, 1.95, 2.08],
+  ['Armadio', 1.3, 5.85, 3.5, 6.0, 0, 2.4], ['Credenza', 7.1, 2.0, 7.6, 3.4, 0, .8], ['Libreria', 7.2, 1.2, 7.6, 1.6, 0, 1.5],
+  ['Climatizzatore', 0, 2.55, .22, 3.45, 2.3, 2.6], ['Termostato', 7.55, .6, 7.6, .78, 1.4, 1.58]
+];
+// sedie attorno al tavolo
+for (let k = 0; k < 4; k++){ const z = 3.0 + k*.55; BOXES.push([null, 1.95, z, 2.35, z + .4, 0, .45], [null, 1.95, z, 2.0, z + .4, .45, .9], [null, 3.45, z, 3.85, z + .4, 0, .45], [null, 3.8, z, 3.85, z + .4, .45, .9]); }
+const OPENINGS = [ // parete, da, a, y0, y1, tipo
+  ['n', 5.0, 5.9, 0, 2.1, 'Ingresso'], ['w', 1.4, 2.2, 0, 2.1, 'Porta'], ['e', 2.2, 3.2, 1.0, 2.2, 'Finestra'], ['s', 5.9, 6.9, 1.0, 2.2, 'Finestra']
+];
+let clima = Object.assign({ soggiorno: { set: 21, mode: 'off' }, cucina: { set: 20, mode: 'off' }, sel: 'soggiorno', sensor: {} }, store.get('clima', {}));
+const saveClima = () => store.set('clima', clima);
+const cam = { yaw: -.65, pitch: .78, dist: 11, idle: 0 };
+const plan = $('plan'), pg = plan.getContext('2d');
+let PW = 0, PH = 0, planOn = false, motesC = [];
+function sizePlan(){ const dpr = Math.min(2, devicePixelRatio || 1); PW = plan.clientWidth; PH = plan.clientHeight; plan.width = PW*dpr; plan.height = PH*dpr; pg.setTransform(dpr,0,0,dpr,0,0); }
+new ResizeObserver(sizePlan).observe(plan);
+
+function zoneTemp(z){ const s = clima.sensor[z] || clima.sensor.tutta; return s && Date.now() - s.t < 3*3600e3 ? { v: s.temp, real: true } : { v: clima[z].set, real: false }; }
+function tempHue(t){ const k = Math.max(0, Math.min(1, (t - 16) / 12)); return k < .42 ? 210 - k/.42*40 : k < .67 ? 170 - (k - .42)/.25*130 : 40 - (k - .67)/.33*40; }
+
+function project(x, y, z){
+  const wide = PW > 900, cx = wide ? (PW - 290)/2 : PW/2, cy = wide ? PH*.56 : (PH - 230)*.62, f = Math.min(wide ? PW - 290 : PW, wide ? PH : PH - 230) * 1.05;
+  let X = x - ROOM.W/2, Y = y - .9, Z = z - ROOM.D/2;
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); [X, Z] = [X*c - Z*s, X*s + Z*c];
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch); [Y, Z] = [Y*cp - Z*sp, Y*sp + Z*cp];
+  const d = Z + cam.dist; return [cx + X*f/d, cy - Y*f/d, d];
+}
+function quad(list, pts, fill, stroke, lw){ const p = pts.map(q => project(q[0], q[1], q[2])); list.push({ p, d: p.reduce((a, q) => a + q[2], 0)/p.length, fill, stroke, lw }); }
+function boxQuads(list, b, col, a){
+  const [, x0, z0, x1, z1, y0, y1] = b, F = `rgba(${col},${a})`, S = `rgba(${col},.75)`;
+  quad(list, [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], F, S); quad(list, [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], F, S);
+  quad(list, [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], F, S); quad(list, [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], F, S);
+  quad(list, [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], F, S);
+}
+function wallPts(w, a, b, y0, y1){ const { W, D } = ROOM; return w === 'n' ? [[a,y0,0],[b,y0,0],[b,y1,0],[a,y1,0]] : w === 's' ? [[a,y0,D],[b,y0,D],[b,y1,D],[a,y1,D]] : w === 'w' ? [[0,y0,a],[0,y0,b],[0,y1,b],[0,y1,a]] : [[W,y0,a],[W,y0,b],[W,y1,b],[W,y1,a]]; }
+
+function drawPlan(t){
+  if (!planOn) return;
+  if (!$('v-casa').classList.contains('on')){ planOn = false; return; }
+  requestAnimationFrame(drawPlan);
+  if (!PW) return;
+  if (Date.now() - cam.idle > 4000 && !reduce) cam.yaw += .0008;
+  pg.clearRect(0, 0, PW, PH);
+  const C = '56,214,255', list = [], { W, D, H } = ROOM;
+  // pavimento: zone colorate in base alla temperatura
+  for (const [id, Z] of Object.entries(ZONES)){
+    const tv = zoneTemp(id).v, hue = tempHue(tv), sel = clima.sel === id, pulse = sel ? .1 * (1 + Math.sin(t/500)) : 0;
+    quad(list, Z.poly.map(([x, z]) => [x, 0, z]), `hsla(${hue},90%,55%,${.2 + pulse})`, sel ? `hsla(${hue},95%,70%,.95)` : `rgba(${C},.5)`, sel ? 2.2 : 1);
+  }
+  // pareti: quelle verso di te diventano quasi invisibili, così vedi dentro
+  const camDir = [Math.sin(-cam.yaw), Math.cos(-cam.yaw)];
+  [['n', 0, W, [0, -1]], ['s', 0, W, [0, 1]], ['w', 0, D, [-1, 0]], ['e', 0, D, [1, 0]]].forEach(([w, a, b, n]) => {
+    const facing = n[0]*camDir[0] + n[1]*camDir[1] < 0;   // parete tra te e la stanza
+    quad(list, wallPts(w, a, b, 0, H), `rgba(${C},${facing ? .015 : .07})`, `rgba(${C},${facing ? .18 : .55})`);
+  });
+  for (const [w, a, b, y0, y1, tipo] of OPENINGS) quad(list, wallPts(w, a, b, y0, y1), tipo === 'Finestra' ? 'rgba(170,230,255,.16)' : 'rgba(255,200,120,.10)', tipo === 'Finestra' ? 'rgba(190,240,255,.9)' : 'rgba(255,210,140,.8)', 1.4);
+  for (const b of BOXES) boxQuads(list, b, b[0] === 'Termostato' || b[0] === 'Climatizzatore' ? '255,200,120' : C, .07);
+  list.sort((a, b) => b.d - a.d);
+  pg.lineJoin = 'round';
+  for (const q of list){
+    pg.beginPath(); q.p.forEach((p, i) => i ? pg.lineTo(p[0], p[1]) : pg.moveTo(p[0], p[1])); pg.closePath();
+    pg.fillStyle = q.fill; pg.fill(); pg.strokeStyle = q.stroke; pg.lineWidth = q.lw || 1; pg.stroke();
+  }
+  // griglia del pavimento
+  pg.strokeStyle = `rgba(${C},.07)`; pg.lineWidth = 1;
+  for (let x = .5; x < W; x += .5){ const a = project(x, 0, 0), b = project(x, 0, D); pg.beginPath(); pg.moveTo(a[0], a[1]); pg.lineTo(b[0], b[1]); pg.stroke(); }
+  for (let z = .5; z < D; z += .5){ const a = project(0, 0, z), b = project(W, 0, z); pg.beginPath(); pg.moveTo(a[0], a[1]); pg.lineTo(b[0], b[1]); pg.stroke(); }
+  // albero di Natale, cuccia, luce a cancelletto e lampade a sospensione
+  pg.strokeStyle = 'rgba(120,255,180,.7)';
+  for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2, base = project(.6 + Math.cos(a)*.45, .1, 2.75 + Math.sin(a)*.45), top = project(.6, 2.0, 2.75); pg.beginPath(); pg.moveTo(base[0], base[1]); pg.lineTo(top[0], top[1]); pg.stroke(); }
+  pg.strokeStyle = `rgba(${C},.6)`; pg.beginPath(); for (let k = 0; k <= 16; k++){ const a = k/16*Math.PI*2, p = project(1.6 + Math.cos(a)*.45, .18, 4.4 + Math.sin(a)*.45); k ? pg.lineTo(p[0], p[1]) : pg.moveTo(p[0], p[1]); } pg.stroke();
+  pg.strokeStyle = 'rgba(230,250,255,.9)'; pg.lineWidth = 2;
+  [[2.55, 3.3, 2.55, 4.6], [3.25, 3.3, 3.25, 4.6], [2.3, 3.6, 3.5, 3.6], [2.3, 4.3, 3.5, 4.3]].forEach(([a, b, c, d]) => { const p = project(a, H - .02, b), q = project(c, H - .02, d); pg.beginPath(); pg.moveTo(p[0], p[1]); pg.lineTo(q[0], q[1]); pg.stroke(); });
+  pg.lineWidth = 1;
+  [1.1, 1.8, 2.5].forEach(x => { const a = project(x, H, 1.8), b = project(x, 1.55, 1.8); pg.strokeStyle = `rgba(${C},.5)`; pg.beginPath(); pg.moveTo(a[0], a[1]); pg.lineTo(b[0], b[1]); pg.stroke(); pg.fillStyle = 'rgba(255,250,230,.9)'; pg.beginPath(); pg.arc(b[0], b[1], 3, 0, 7); pg.fill(); });
+  // aria: caldo sale dal pavimento, freddo scende dal climatizzatore
+  pg.globalCompositeOperation = 'lighter';
+  for (const [id, Z] of Object.entries(ZONES)){
+    const m = clima[id].mode; if (m === 'off') continue;
+    if (motesC.filter(p => p.z === id).length < 50){
+      const [x0, z0] = Z.poly.reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1])], [99, 99]), [x1, z1] = Z.poly.reduce((a, p) => [Math.max(a[0], p[0]), Math.max(a[1], p[1])], [0, 0]);
+      motesC.push(m === 'caldo' ? { z: id, m, x: rnd(x0 + .2, x1 - .2), y: 0, zz: rnd(z0 + .2, z1 - .2), v: rnd(.004, .01) } : { z: id, m, x: rnd(.25, 1.2), y: 2.4, zz: rnd(2.6, 3.4), v: rnd(.004, .01), vx: rnd(.006, .016) });
+    }
+  }
+  motesC = motesC.filter(p => {
+    if (clima[p.z].mode !== p.m) return false;
+    if (p.m === 'caldo'){ p.y += p.v; if (p.y > 2.4) return false; } else { p.y -= p.v; p.x += p.vx; if (p.y < 0) return false; }
+    const s = project(p.x, p.y, p.zz), a = p.m === 'caldo' ? .7 * (1 - p.y/2.4) : .7 * (p.y/2.4);
+    pg.fillStyle = p.m === 'caldo' ? `rgba(255,150,60,${a})` : `rgba(120,200,255,${a})`; pg.beginPath(); pg.arc(s[0], s[1], 2.2, 0, 7); pg.fill(); return true;
+  });
+  pg.globalCompositeOperation = 'source-over';
+  // etichette dei mobili
+  pg.font = '11px "Share Tech Mono", monospace'; pg.textAlign = 'center';
+  for (const b of BOXES){ if (!b[0]) continue; const p = project((b[1] + b[3])/2, b[6] + .12, (b[2] + b[4])/2); pg.fillStyle = b[0] === 'Termostato' || b[0] === 'Climatizzatore' ? 'rgba(255,210,140,.95)' : 'rgba(127,232,255,.6)'; pg.fillText(b[0].toUpperCase(), p[0], p[1]); }
+  for (const [w, a, b, y0, y1, tipo] of OPENINGS){ const q = wallPts(w, a, b, y0, y1), p = project((q[0][0] + q[1][0])/2, y1 + .12, (q[0][2] + q[1][2])/2); pg.fillStyle = 'rgba(200,240,255,.55)'; pg.fillText(tipo.toUpperCase(), p[0], p[1]); }
+  // temperature sospese sopra le zone
+  for (const [id, Z] of Object.entries(ZONES)){
+    const tv = zoneTemp(id), p = project(Z.lab[0], 2.1, Z.lab[1]), hue = tempHue(tv.v), sel = clima.sel === id;
+    pg.font = `700 ${sel ? 30 : 24}px Orbitron, sans-serif`; pg.fillStyle = `hsl(${hue},95%,72%)`; pg.shadowColor = `hsl(${hue},95%,55%)`; pg.shadowBlur = 16;
+    pg.fillText(tv.v.toFixed(1) + '°', p[0], p[1]); pg.shadowBlur = 0;
+    pg.font = '11px "Share Tech Mono", monospace'; pg.fillStyle = 'rgba(200,240,255,.85)';
+    pg.fillText(Z.name.toUpperCase() + (tv.real ? ' · SENSORE' : ' · IMPOSTATA') + (clima[id].mode !== 'off' ? (clima[id].mode === 'caldo' ? ' · CALDO' : ' · FREDDO') : ''), p[0], p[1] + 18);
+  }
+}
+function startPlan(){ if (planOn) return; planOn = true; sizePlan(); requestAnimationFrame(drawPlan); }
+
+// gesti: trascina per ruotare, pizzica o rotellina per lo zoom, tocca una zona per sceglierla
+const ptrs = new Map(); let pinch0 = 0, moved = 0;
+plan.addEventListener('pointerdown', e => { plan.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; cam.idle = Date.now(); if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+plan.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); cam.idle = Date.now();
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0){ cam.dist = Math.max(6, Math.min(20, cam.dist * pinch0 / d)); } pinch0 = d; moved += 10; return; }
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+  cam.yaw -= dx * .008; cam.pitch = Math.max(.25, Math.min(1.45, cam.pitch + dy * .005));
+});
+const endPtr = e => {
+  if (ptrs.size === 1 && moved < 8){
+    const r = plan.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    for (const [id, Z] of Object.entries(ZONES)){ const poly = Z.poly.map(([a, b]) => project(a, 0, b)); let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){ const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+      if (inside){ clima.sel = id; saveClima(); renderClima(); break; } }
+  }
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
+};
+plan.addEventListener('pointerup', endPtr); plan.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch0 = 0; });
+plan.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(6, Math.min(20, cam.dist * (1 + e.deltaY * .001))); cam.idle = Date.now(); }, { passive: false });
+
+// pannello clima
+function renderClima(){
+  const id = clima.sel, z = clima[id], tv = zoneTemp(id);
+  $('czName').textContent = ZONES[id].name;
+  $('cSet').textContent = z.set.toFixed(1) + '°';
+  document.querySelectorAll('#clima [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === z.mode));
+  document.querySelectorAll('#clima [data-z]').forEach(b => b.classList.toggle('on', b.dataset.z === id));
+  const s = clima.sensor[id] || clima.sensor.tutta, fresh = s && Date.now() - s.t < 3*3600e3;
+  $('cInfo').innerHTML = (fresh ? `In casa: <b>${s.temp.toFixed(1)}°</b>${s.hum != null ? ' · umidità ' + s.hum + '%' : ''} · ${hm(s.t)}` : 'In casa: nessun sensore collegato')
+    + `<br>Fuori: <b>${weatherNow ? esc(weatherNow.ora.temperatura) : '—'}</b>${cfg.city ? ' · ' + esc(cfg.city) : ''}`
+    + (cfg.climaShortcut ? '<br>Comando: «Jarvis clima» attivo' : '<br>Solo planimetria: nessun impianto collegato');
+}
+let sendT = null;
+function sendClima(id){
+  if (!cfg.climaShortcut) return;
+  clearTimeout(sendT);
+  sendT = setTimeout(() => { const z = clima[id]; location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Jarvis clima') + '&input=text&text=' + encodeURIComponent(`Zona:${id};Temperatura:${z.set};Modo:${z.mode}`); }, 1500);
+}
+function setClima(id, set, mode, send = true){
+  const ids = id === 'tutta' ? Object.keys(ZONES) : [id];
+  for (const k of ids){ if (set != null && !isNaN(set)) clima[k].set = Math.round(Math.max(16, Math.min(28, set)) * 2) / 2; if (mode) clima[k].mode = mode; }
+  saveClima(); renderClima(); if (send) sendClima(ids[0]);
+}
+$('cMinus').addEventListener('click', () => setClima(clima.sel, clima[clima.sel].set - .5));
+$('cPlus').addEventListener('click', () => setClima(clima.sel, clima[clima.sel].set + .5));
+document.querySelectorAll('#clima [data-m]').forEach(b => b.addEventListener('click', () => setClima(clima.sel, null, b.dataset.m)));
+document.querySelectorAll('#clima [data-z]').forEach(b => b.addEventListener('click', () => { clima.sel = b.dataset.z; saveClima(); renderClima(); }));
+setTimeout(renderClima, 0); setInterval(() => { if (planOn) renderClima(); }, 5000);
+
+// temperatura vera da un sensore: il comando rapido «Jarvis temperatura» la manda su ntfy come «Temperatura:21.5»
+async function pollClima(){
+  if (!cfg.battCode || !navigator.onLine) return;
+  try{
+    const r = await fetch('https://ntfy.sh/' + encodeURIComponent(cfg.battCode) + '/json?poll=1&since=12h', { cache: 'no-store' }); if (!r.ok) return;
+    (await r.text()).split('\n').forEach(l => { let m; try{ m = JSON.parse(l); }catch(e){ return; }
+      if (!m || m.event !== 'message' || !m.message) return; const d = parseDati(m.message), v = parseFloat(String(d.temperatura || '').replace(',', '.'));
+      if (isNaN(v)) return; const z = ZONES[(d.zona || '').toLowerCase()] ? d.zona.toLowerCase() : 'tutta';
+      const old = clima.sensor[z]; if (old && old.t >= m.time*1000) return;
+      clima.sensor[z] = { temp: v, hum: d.umidita != null ? parseFloat(d.umidita) : null, t: m.time*1000 }; });
+    saveClima(); renderClima();
+  }catch(e){}
+}
+setTimeout(pollClima, 3000); setInterval(pollClima, 60000);
+
 /* ---------- CONSOLE OLOGRAFICA (pannelli ad arco) ---------- */
 const DECK = [['meteo','METEO'],['agenda','AGENDA'],['conv','CONVERSAZIONE'],['news','NOTIZIE ANSA'],['sys','SISTEMA'],['ai','CERVELLO AI']];
 function buildDeck(){
@@ -1886,7 +2115,7 @@ function renderFacts(){
     : '<p class="empty" style="margin:0">Ancora niente. Di’ a Jarvis per esempio: "Ricorda che mia moglie si chiama Anna".</p>';
 }
 function openSettings(){
-  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu'; $('bgSel').value = cfg.bg === 'foto' && store.get('bg', '') ? 'foto' : 'nero'; $('bgDim').value = cfg.bgDim || .6; $('styleSel').value = cfg.style || 'ironico';
+  $('kGem').value = cfg.key; $('uName').value = cfg.name; $('city').value = cfg.city; $('model').value = cfg.model; $('coreColor').value = cfg.coreColor || 'blu'; $('climaSc').value = cfg.climaShortcut ? '1' : ''; $('bgSel').value = cfg.bg === 'foto' && store.get('bg', '') ? 'foto' : 'nero'; $('bgDim').value = cfg.bgDim || .6; $('styleSel').value = cfg.style || 'ironico';
   $('battCode').value = cfg.battCode; $('battUrl').textContent = battPublishUrl() + '[Livello batteria]';
   voiceOptions(); renderFacts();
   document.body.classList.remove('menu'); $('dlg').showModal();
@@ -1977,7 +2206,7 @@ $('setBtn').addEventListener('click', openSettings);
 $('saveBtn').addEventListener('click', () => {
   const cityChanged = $('city').value.trim() !== cfg.city;
   cfg.key = $('kGem').value.trim(); cfg.name = $('uName').value.trim() || 'Signore';
-  cfg.coreColor = $('coreColor').value; cfg.bg = $('bgSel').value; cfg.bgDim = Number($('bgDim').value) || .6; applyBg(); cfg.style = $('styleSel').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
+  cfg.coreColor = $('coreColor').value; cfg.climaShortcut = !!$('climaSc').value; cfg.bg = $('bgSel').value; cfg.bgDim = Number($('bgDim').value) || .6; applyBg(); cfg.style = $('styleSel').value; cfg.city = $('city').value.trim(); cfg.model = $('model').value.trim() || 'gemini-flash-latest';
   cfg.battCode = $('battCode').value.trim().replace(/[^\w-]/g, '') || cfg.battCode;
   cfg.voiceName = $('voiceSel').value; cfg.rate = Number($('rate').value) || 1.05; pickVoice();
   store.set('cfg', cfg); $('dlg').close(); applyCfg(); renderOv();
@@ -2003,8 +2232,9 @@ addEventListener('online', renderOv); addEventListener('offline', renderOv);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ checkReminders(); renderTimeline(); pollBattery(); } });
 
 /* ---------- AGGIORNAMENTI ---------- */
-const VERSION = '6.18.0';
+const VERSION = '6.19.0';
 const CHANGELOG = [
+  ['6.19.0', 'Casa in 3D', ['Planimetria 3D olografica del soggiorno con cucina, ricostruita dal video', 'Controllo della temperatura per zona (soggiorno e cucina), anche a voce', 'Temperatura vera da un sensore tramite comando rapido, se ce l’hai']],
   ['6.18.0', 'Laboratorio olografico', ['Console di pannelli olografici trasparenti disposti ad arco: meteo, agenda, conversazione, notizie, sistema e cervello AI', 'Pavimento a griglia in prospettiva, luci sospese e cono di luce del proiettore sotto il nucleo', 'Gli elettroni restano come luci in orbita attorno al nucleo']],
   ['6.17.0', 'Elettroni e vetro scuro', ['Le informazioni girano attorno al nucleo come elettroni, su orbite inclinate con la scia', 'Sfondo «vetro scuro» su una tua foto, con oscuramento regolabile (Impostazioni › Sfondo)']],
   ['6.16.0', 'Maggiordomo ironico', ['Jarvis risponde con l’ironia garbata di un maggiordomo inglese', 'Saluti, congedi, promemoria e avvisi con battute sempre diverse', 'Personalità a scelta in Impostazioni: ironico o classico']],
